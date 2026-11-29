@@ -1671,6 +1671,65 @@ def test_rm_unknown_id_creates_no_backup(tmp_path):
     assert not (tmp_path / "backups").exists()
 
 
+def test_rm_accepts_multiple_ids(capsys, tmp_path):
+    main(["add", "task one"])
+    main(["add", "task two"])
+    main(["add", "task three"])
+    capsys.readouterr()
+
+    assert main(["rm", "1", "2", "3"]) == 0
+    out = capsys.readouterr().out
+    assert "Removed #1" in out
+    assert "Removed #2" in out
+    assert "Removed #3" in out
+    assert TaskStore(data_dir=tmp_path).load() == []
+
+
+def test_rm_multiple_ids_reports_each_unknown_one(capsys, tmp_path):
+    main(["add", "task one"])
+    main(["add", "task two"])
+    capsys.readouterr()
+
+    assert main(["rm", "1", "999"]) == 1
+    captured = capsys.readouterr()
+    assert "Removed #1" in captured.out
+    assert "No task with id 999" in captured.err
+
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert [t.title for t in tasks] == ["task two"]
+
+
+def test_rm_with_only_unknown_ids_does_not_write(tmp_path):
+    main(["add", "task one"])
+    main(["rm", "998", "999"])
+    assert not (tmp_path / "backups").exists()
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert len(tasks) == 1
+
+
+def test_rm_dedupes_a_repeated_id_in_one_call(capsys, tmp_path):
+    main(["add", "task one"])
+    main(["add", "task two"])
+    capsys.readouterr()
+
+    assert main(["rm", "1", "1"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("Removed #1") == 1
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert [t.title for t in tasks] == ["task two"]
+
+
+def test_undo_reverts_a_multi_id_rm(capsys, tmp_path):
+    main(["add", "task one"])
+    main(["add", "task two"])
+    main(["rm", "1", "2"])
+    capsys.readouterr()
+
+    assert main(["undo"]) == 0
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert [t.title for t in tasks] == ["task one", "task two"]
+
+
 def test_rm_backs_up_from_active_backend(tmp_path, monkeypatch):
     _use_real_backend_default(monkeypatch, tmp_path)
     main(["add", "task in sqlite"])
@@ -2741,6 +2800,40 @@ def test_journal_rm_backs_up_before_removing(capsys, tmp_path):
     assert len(backups) == 1
 
 
+def test_journal_rm_accepts_multiple_ids(capsys, tmp_path):
+    main(["journal", "entry one"])
+    main(["journal", "entry two"])
+    capsys.readouterr()
+
+    assert main(["journal", "rm", "1", "2", "--yes"]) == 0
+    out = capsys.readouterr().out
+    assert "Removed #1" in out
+    assert "Removed #2" in out
+    assert JournalStore(data_dir=tmp_path).load() == []
+
+
+def test_journal_rm_multiple_ids_reports_each_unknown_one(capsys, tmp_path):
+    main(["journal", "entry one"])
+    capsys.readouterr()
+
+    assert main(["journal", "rm", "1", "999", "--yes"]) == 1
+    captured = capsys.readouterr()
+    assert "Removed #1" in captured.out
+    assert "No journal entry with id 999" in captured.err
+
+
+def test_journal_rm_dedupes_a_repeated_id_in_one_call(capsys, tmp_path):
+    main(["journal", "entry one"])
+    main(["journal", "entry two"])
+    capsys.readouterr()
+
+    assert main(["journal", "rm", "1", "1", "--yes"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("Removed #1") == 1
+    entries = JournalStore(data_dir=tmp_path).load()
+    assert [e.body for e in entries] == ["entry two"]
+
+
 def test_undo_reverts_journal_rm(capsys, tmp_path):
     main(["journal", "entry to remove"])
     capsys.readouterr()
@@ -3173,6 +3266,40 @@ def test_habit_rm_backs_up_before_removing(capsys, tmp_path):
     assert "Backed up previous data to" in out
     backups = list((tmp_path / "backups").glob("habits.json.*.bak"))
     assert len(backups) == 1
+
+
+def test_habit_rm_accepts_multiple_names(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "reading", "--weekly"])
+    capsys.readouterr()
+
+    assert main(["habit", "rm", "exercise", "reading", "--yes"]) == 0
+    out = capsys.readouterr().out
+    assert "Removed habit 'exercise'" in out
+    assert "Removed habit 'reading'" in out
+    assert HabitStore(data_dir=tmp_path).load() == []
+
+
+def test_habit_rm_multiple_names_reports_each_unknown_one(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "rm", "exercise", "nonexistent", "--yes"]) == 1
+    captured = capsys.readouterr()
+    assert "Removed habit 'exercise'" in captured.out
+    assert "No habit named 'nonexistent'" in captured.err
+
+
+def test_habit_rm_dedupes_a_repeated_name_in_one_call(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "reading", "--weekly"])
+    capsys.readouterr()
+
+    assert main(["habit", "rm", "exercise", "exercise", "--yes"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("Removed habit 'exercise'") == 1
+    habits = {h.name for h in HabitStore(data_dir=tmp_path).load()}
+    assert habits == {"reading"}
 
 
 def test_undo_reverts_habit_rm(capsys, tmp_path):

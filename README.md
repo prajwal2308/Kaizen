@@ -53,6 +53,7 @@ onepact done 5
 onepact done 2 3 4
 onepact list --all
 onepact rm 1
+onepact rm 1 2 3
 ```
 
 `find` searches task titles with a case-insensitive substring match; like
@@ -111,6 +112,14 @@ them still gets its own "Created #N" line for its next occurrence. An
 id that doesn't exist is reported on stderr without stopping the rest
 from being processed; the exit code is `1` if any id was unknown, but
 every id that did exist is still marked done either way.
+
+`rm` takes more than one id too (`rm 1 2 3`), same as `done` — each
+id is removed and reported on its own line, backed up and saved once
+for the whole batch rather than once per id, and an unknown id doesn't
+stop the rest from being removed (exit code `1` if any was unknown,
+but everything that did exist is still gone and backed up). `onepact
+undo` right after a multi-id `rm` brings all of them back in one go,
+the same as it would for a single one.
 
 Tasks are stored in `~/.onepact/onepact.db` (SQLite) by default; see
 [Storage backend](#storage-backend) for how to use JSON instead.
@@ -328,6 +337,7 @@ onepact journal search proposal
 onepact journal search proposal --tag work
 onepact journal rm 1
 onepact journal rm 1 --yes
+onepact journal rm 1 2 3 --yes
 ```
 
 Journal entries are free-form, timestamped notes, separate from tasks.
@@ -359,7 +369,10 @@ body search can be narrowed by tag the same way a plain listing can.
 `journal rm <id>` asks for confirmation before
 deleting; pass `--yes` (or `-y`) to skip the prompt. Like `rm`, it backs
 up `journal.json` first, so `onepact undo` right after a `journal rm`
-brings the entry back.
+brings the entry back. It also takes more than one id at a time, same
+as `rm`: each is confirmed and removed on its own, backed up once for
+the whole batch, and declining one (or an unknown id) skips just that
+one without stopping the rest.
 
 Entries are stored as JSON in `~/.onepact/journal.json`, separate from
 `tasks.json`.
@@ -374,6 +387,7 @@ onepact habit edit "exercise" "workout"
 onepact habit edit "workout" --weekly
 onepact habit list
 onepact habit rm "workout"
+onepact habit rm "exercise" "reading"
 ```
 
 `habit add <name>` creates a new habit to track, with exactly one of
@@ -406,7 +420,11 @@ flagging whichever ones you've already checked in on today.
 `habit rm <name>` removes a habit (and its streak) after asking you to
 confirm; `--yes`/`-y` skips the prompt. Like `rm`, it backs up
 `habits.json` first, so `onepact undo` right after a `habit rm` brings
-the habit back with its streak and check-in history intact.
+the habit back with its streak and check-in history intact. It also
+takes more than one name at a time, same as `rm`: each is confirmed
+and removed on its own, backed up once for the whole batch, and
+declining one (or an unknown name) skips just that one without
+stopping the rest.
 
 Habits are stored as JSON in `~/.onepact/habits.json`, separate from
 tasks and journal entries.

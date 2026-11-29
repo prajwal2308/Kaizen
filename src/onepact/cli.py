@@ -436,23 +436,32 @@ def _confirm(prompt: str) -> bool:
 
 def cmd_journal_rm(store: JournalStore, args: argparse.Namespace) -> int:
     entries = store.load()
-    entry = next((e for e in entries if e.id == args.id), None)
-    if entry is None:
-        print(f"No journal entry with id {args.id}", file=sys.stderr)
-        return 1
-    if not args.yes:
-        preview = entry.body.splitlines()[0] if entry.body else ""
-        if not _confirm(f"Remove journal entry #{entry.id} ({preview!r})?"):
-            print("Aborted.")
-            return 1
-    remaining = [e for e in entries if e.id != args.id]
-    backup_path = _backup_file(store.path)
-    store.save(remaining)
-    print(f"Removed #{args.id}")
-    if backup_path is not None:
-        print(f"Backed up previous data to {backup_path}")
-        _record_undo(store.data_dir, [(store.path, backup_path)])
-    return 0
+    backup_path = None
+    any_succeeded = False
+    ok = True
+    for entry_id in dict.fromkeys(args.id):
+        entry = next((e for e in entries if e.id == entry_id), None)
+        if entry is None:
+            print(f"No journal entry with id {entry_id}", file=sys.stderr)
+            ok = False
+            continue
+        if not args.yes:
+            preview = entry.body.splitlines()[0] if entry.body else ""
+            if not _confirm(f"Remove journal entry #{entry.id} ({preview!r})?"):
+                print("Aborted.")
+                ok = False
+                continue
+        if not any_succeeded:
+            backup_path = _backup_file(store.path)
+        entries = [e for e in entries if e.id != entry_id]
+        any_succeeded = True
+        print(f"Removed #{entry_id}")
+    if any_succeeded:
+        store.save(entries)
+        if backup_path is not None:
+            print(f"Backed up previous data to {backup_path}")
+            _record_undo(store.data_dir, [(store.path, backup_path)])
+    return 0 if ok else 1
 
 
 def cmd_habit_add(store: HabitStore, args: argparse.Namespace) -> int:
@@ -551,22 +560,31 @@ def cmd_habit_list(store: HabitStore, args: argparse.Namespace) -> int:
 
 def cmd_habit_rm(store: HabitStore, args: argparse.Namespace) -> int:
     habits = store.load()
-    habit = next((h for h in habits if h.name == args.name), None)
-    if habit is None:
-        print(f"No habit named {args.name!r}", file=sys.stderr)
-        return 1
-    if not args.yes:
-        if not _confirm(f"Remove habit {habit.name!r} (streak: {habit.streak})?"):
-            print("Aborted.")
-            return 1
-    remaining = [h for h in habits if h.name != args.name]
-    backup_path = _backup_file(store.path)
-    store.save(remaining)
-    print(f"Removed habit {args.name!r}")
-    if backup_path is not None:
-        print(f"Backed up previous data to {backup_path}")
-        _record_undo(store.data_dir, [(store.path, backup_path)])
-    return 0
+    backup_path = None
+    any_succeeded = False
+    ok = True
+    for name in dict.fromkeys(args.name):
+        habit = next((h for h in habits if h.name == name), None)
+        if habit is None:
+            print(f"No habit named {name!r}", file=sys.stderr)
+            ok = False
+            continue
+        if not args.yes:
+            if not _confirm(f"Remove habit {habit.name!r} (streak: {habit.streak})?"):
+                print("Aborted.")
+                ok = False
+                continue
+        if not any_succeeded:
+            backup_path = _backup_file(store.path)
+        habits = [h for h in habits if h.name != name]
+        any_succeeded = True
+        print(f"Removed habit {name!r}")
+    if any_succeeded:
+        store.save(habits)
+        if backup_path is not None:
+            print(f"Backed up previous data to {backup_path}")
+            _record_undo(store.data_dir, [(store.path, backup_path)])
+    return 0 if ok else 1
 
 
 def cmd_review(_store: None, args: argparse.Namespace) -> int:
@@ -772,17 +790,26 @@ def cmd_completion(_store: None, args: argparse.Namespace) -> int:
 
 def cmd_rm(store: TaskStore, args: argparse.Namespace) -> int:
     tasks = store.load()
-    remaining = [t for t in tasks if t.id != args.id]
-    if len(remaining) == len(tasks):
-        print(f"No task with id {args.id}", file=sys.stderr)
-        return 1
-    backup_path = _backup_file(store.path)
-    store.save(remaining)
-    print(f"Removed #{args.id}")
-    if backup_path is not None:
-        print(f"Backed up previous data to {backup_path}")
-        _record_undo(store.data_dir, [(store.path, backup_path)])
-    return 0
+    backup_path = None
+    any_succeeded = False
+    ok = True
+    for task_id in dict.fromkeys(args.id):
+        remaining = [t for t in tasks if t.id != task_id]
+        if len(remaining) == len(tasks):
+            print(f"No task with id {task_id}", file=sys.stderr)
+            ok = False
+            continue
+        if not any_succeeded:
+            backup_path = _backup_file(store.path)
+        tasks = remaining
+        any_succeeded = True
+        print(f"Removed #{task_id}")
+    if any_succeeded:
+        store.save(tasks)
+        if backup_path is not None:
+            print(f"Backed up previous data to {backup_path}")
+            _record_undo(store.data_dir, [(store.path, backup_path)])
+    return 0 if ok else 1
 
 
 def cmd_config_show(_store: None, args: argparse.Namespace) -> int:
@@ -1455,11 +1482,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_rm = sub.add_parser(
         "rm",
-        help="Remove a task",
-        epilog=_examples("onepact rm 1"),
+        help="Remove one or more tasks",
+        epilog=_examples("onepact rm 1", "onepact rm 1 2 3"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p_rm.add_argument("id", type=int, help="Task id")
+    p_rm.add_argument("id", type=int, nargs="+", help="Task id(s)")
     p_rm.set_defaults(func=cmd_rm)
 
     p_undo = sub.add_parser(
@@ -1711,11 +1738,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_journal_rm = journal_sub.add_parser(
         "rm",
-        help="Remove a journal entry",
-        epilog=_examples("onepact journal rm 1", "onepact journal rm 1 --yes"),
+        help="Remove one or more journal entries",
+        epilog=_examples(
+            "onepact journal rm 1", "onepact journal rm 1 --yes", "onepact journal rm 1 2 3"
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p_journal_rm.add_argument("id", type=int, help="Entry id")
+    p_journal_rm.add_argument("id", type=int, nargs="+", help="Entry id(s)")
     p_journal_rm.add_argument(
         "--yes",
         "-y",
@@ -1787,11 +1816,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_habit_rm = habit_sub.add_parser(
         "rm",
-        help="Remove a habit",
-        epilog=_examples('onepact habit rm "exercise"', 'onepact habit rm "exercise" --yes'),
+        help="Remove one or more habits",
+        epilog=_examples(
+            'onepact habit rm "exercise"',
+            'onepact habit rm "exercise" --yes',
+            'onepact habit rm "exercise" "reading"',
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p_habit_rm.add_argument("name", help="Habit name")
+    p_habit_rm.add_argument("name", nargs="+", help="Habit name(s)")
     p_habit_rm.add_argument(
         "--yes",
         "-y",
