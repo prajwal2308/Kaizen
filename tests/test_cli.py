@@ -2245,6 +2245,42 @@ def test_tags_ignores_untagged_tasks(capsys):
     assert "No tags." in out
 
 
+def test_journal_tags_empty_store(capsys):
+    assert main(["journal", "tags"]) == 0
+    out = capsys.readouterr().out
+    assert "No tags." in out
+
+
+def test_journal_tags_lists_each_tag_with_a_count(capsys):
+    main(["journal", "entry one", "--tag", "work", "--tag", "urgent"])
+    main(["journal", "entry two", "--tag", "work"])
+    capsys.readouterr()
+
+    assert main(["journal", "tags"]) == 0
+    out = capsys.readouterr().out
+    assert "work (2)" in out
+    assert "urgent (1)" in out
+
+
+def test_journal_tags_sorted_alphabetically(capsys):
+    main(["journal", "entry one", "--tag", "zebra"])
+    main(["journal", "entry two", "--tag", "apple"])
+    capsys.readouterr()
+
+    main(["journal", "tags"])
+    out = capsys.readouterr().out
+    assert out.index("apple") < out.index("zebra")
+
+
+def test_journal_tags_ignores_untagged_entries(capsys):
+    main(["journal", "entry with no tags"])
+    capsys.readouterr()
+
+    assert main(["journal", "tags"]) == 0
+    out = capsys.readouterr().out
+    assert "No tags." in out
+
+
 def test_journal_appends_entry(capsys, tmp_path):
     assert main(["journal", "wrote some code today"]) == 0
     out = capsys.readouterr().out
@@ -3808,7 +3844,7 @@ def test_command_tree_reflects_real_commands():
     tree = cli._command_tree()
     assert "add" in tree
     assert tree["add"] == []
-    assert tree["journal"] == sorted(["add", "list", "show", "edit", "search", "rm"])
+    assert tree["journal"] == sorted(["add", "list", "show", "edit", "search", "rm", "tags"])
     assert tree["habit"] == sorted(["add", "check", "edit", "list", "rm"])
     assert tree["config"] == sorted(["show", "set"])
 
@@ -3839,7 +3875,9 @@ echo "${{COMPREPLY[@]}}"
     result = subprocess.run(
         ["bash", "-c", harness], check=True, capture_output=True, text=True
     )
-    assert result.stdout.split() == sorted(["add", "list", "show", "edit", "search", "rm"])
+    assert result.stdout.split() == sorted(
+        ["add", "list", "show", "edit", "search", "rm", "tags"]
+    )
 
 
 def test_completion_zsh_contains_expected_structure(capsys):

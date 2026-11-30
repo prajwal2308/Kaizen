@@ -338,6 +338,7 @@ onepact journal search proposal --tag work
 onepact journal rm 1
 onepact journal rm 1 --yes
 onepact journal rm 1 2 3 --yes
+onepact journal tags
 ```
 
 Journal entries are free-form, timestamped notes, separate from tasks.
@@ -372,7 +373,11 @@ up `journal.json` first, so `onepact undo` right after a `journal rm`
 brings the entry back. It also takes more than one id at a time, same
 as `rm`: each is confirmed and removed on its own, backed up once for
 the whole batch, and declining one (or an unknown id) skips just that
-one without stopping the rest.
+one without stopping the rest. `journal tags` lists every tag
+currently in use across journal entries, alphabetically, each with a
+count of how many entries carry it — the same thing `tags` does for
+tasks, useful for finding out what tags exist before filtering
+`journal list --tag <t>`/`journal search <text> --tag <t>` with one.
 
 Entries are stored as JSON in `~/.onepact/journal.json`, separate from
 `tasks.json`.
@@ -561,9 +566,9 @@ onepact completion zsh > ~/.zsh/completions/_onepact
 
 Tab-completes top-level commands (`onepact d<TAB>` → `done`) and, one
 level deeper, each command group's own subcommands (`onepact journal
-<TAB>` → `add edit list rm search show`; same for `habit`, `config`,
-and `archive`). It doesn't complete flag values. The script is
-generated from `onepact`'s actual command set each time you run
+<TAB>` → `add edit list rm search show tags`; same for `habit`,
+`config`, and `archive`). It doesn't complete flag values. The script
+is generated from `onepact`'s actual command set each time you run
 `completion`, so it can't go stale the way a hand-copied one would as
 commands are added.
 

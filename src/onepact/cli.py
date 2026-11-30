@@ -385,6 +385,20 @@ def cmd_journal_search(store: JournalStore, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_journal_tags(store: JournalStore, args: argparse.Namespace) -> int:
+    entries = store.load()
+    counts: dict[str, int] = {}
+    for e in entries:
+        for tag in e.tags:
+            counts[tag] = counts.get(tag, 0) + 1
+    if not counts:
+        print("No tags.")
+        return 0
+    for tag in sorted(counts):
+        print(f"{tag} ({counts[tag]})")
+    return 0
+
+
 def cmd_journal_show(store: JournalStore, args: argparse.Namespace) -> int:
     entries = store.load()
     for e in entries:
@@ -1753,6 +1767,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_journal_rm.set_defaults(func=cmd_journal_rm, store_type="journal")
 
+    p_journal_tags = journal_sub.add_parser(
+        "tags",
+        help="List every tag in use across journal entries, with a count per tag",
+        epilog=_examples("onepact journal tags"),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_journal_tags.set_defaults(func=cmd_journal_tags, store_type="journal")
+
     p_habit = sub.add_parser("habit", help="Manage habits")
     habit_sub = p_habit.add_subparsers(dest="habit_command", required=True)
 
@@ -1836,7 +1858,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-_JOURNAL_SUBCOMMANDS = {"add", "list", "show", "edit", "search", "rm"}
+_JOURNAL_SUBCOMMANDS = {"add", "list", "show", "edit", "search", "rm", "tags"}
 _ARCHIVE_SUBCOMMANDS = {"run", "list"}
 
 
