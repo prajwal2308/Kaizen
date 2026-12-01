@@ -1719,6 +1719,18 @@ def test_rm_dedupes_a_repeated_id_in_one_call(capsys, tmp_path):
     assert [t.title for t in tasks] == ["task two"]
 
 
+def test_rm_dedupes_a_repeated_id_alongside_an_unknown_one(capsys, tmp_path):
+    main(["add", "task one"])
+    main(["add", "task two"])
+    capsys.readouterr()
+
+    assert main(["rm", "1", "1", "999"]) == 1
+    out = capsys.readouterr().out
+    assert out.count("Removed #1") == 1
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert [t.title for t in tasks] == ["task two"]
+
+
 def test_undo_reverts_a_multi_id_rm(capsys, tmp_path):
     main(["add", "task one"])
     main(["add", "task two"])
@@ -2870,6 +2882,18 @@ def test_journal_rm_dedupes_a_repeated_id_in_one_call(capsys, tmp_path):
     assert [e.body for e in entries] == ["entry two"]
 
 
+def test_journal_rm_dedupes_a_repeated_id_alongside_an_unknown_one(capsys, tmp_path):
+    main(["journal", "entry one"])
+    main(["journal", "entry two"])
+    capsys.readouterr()
+
+    assert main(["journal", "rm", "1", "1", "999", "--yes"]) == 1
+    out = capsys.readouterr().out
+    assert out.count("Removed #1") == 1
+    entries = JournalStore(data_dir=tmp_path).load()
+    assert [e.body for e in entries] == ["entry two"]
+
+
 def test_undo_reverts_journal_rm(capsys, tmp_path):
     main(["journal", "entry to remove"])
     capsys.readouterr()
@@ -3332,6 +3356,18 @@ def test_habit_rm_dedupes_a_repeated_name_in_one_call(capsys, tmp_path):
     capsys.readouterr()
 
     assert main(["habit", "rm", "exercise", "exercise", "--yes"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("Removed habit 'exercise'") == 1
+    habits = {h.name for h in HabitStore(data_dir=tmp_path).load()}
+    assert habits == {"reading"}
+
+
+def test_habit_rm_dedupes_a_repeated_name_alongside_an_unknown_one(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "reading", "--weekly"])
+    capsys.readouterr()
+
+    assert main(["habit", "rm", "exercise", "exercise", "nonexistent", "--yes"]) == 1
     out = capsys.readouterr().out
     assert out.count("Removed habit 'exercise'") == 1
     habits = {h.name for h in HabitStore(data_dir=tmp_path).load()}

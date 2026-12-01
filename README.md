@@ -378,6 +378,8 @@ currently in use across journal entries, alphabetically, each with a
 count of how many entries carry it — the same thing `tags` does for
 tasks, useful for finding out what tags exist before filtering
 `journal list --tag <t>`/`journal search <text> --tag <t>` with one.
+Unlike `tags`, there's no `--all` flag: journal entries don't have a
+done/not-done state to filter by, so every entry's tags always count.
 
 Entries are stored as JSON in `~/.onepact/journal.json`, separate from
 `tasks.json`.
