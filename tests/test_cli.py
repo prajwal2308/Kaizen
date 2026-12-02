@@ -213,6 +213,59 @@ def test_done_recurring_chains_across_multiple_completions(tmp_path):
     assert tasks[2].repeat == "daily"
 
 
+def test_done_backs_up_data_before_marking(capsys, tmp_path):
+    main(["add", "task one"])
+    before = (tmp_path / "tasks.json").read_text()
+    capsys.readouterr()
+
+    assert main(["done", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "Marked #1 done." in out
+    assert "Backed up previous data to" in out
+
+    backups = list((tmp_path / "backups").glob("tasks.json.*.bak"))
+    assert len(backups) == 1
+    assert backups[0].read_text() == before
+
+
+def test_done_unknown_id_creates_no_backup(tmp_path):
+    main(["add", "task one"])
+    main(["done", "999"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_undo_reverts_done(capsys, tmp_path):
+    main(["add", "task one"])
+    main(["done", "1"])
+    capsys.readouterr()
+
+    assert main(["undo"]) == 0
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert tasks[0].done is False
+
+
+def test_undo_reverts_a_multi_id_done(tmp_path):
+    main(["add", "task one"])
+    main(["add", "task two"])
+    main(["done", "1", "2"])
+
+    assert main(["undo"]) == 0
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert [t.done for t in tasks] == [False, False]
+
+
+def test_undo_reverts_done_also_removes_the_recurring_next_occurrence(tmp_path):
+    main(["add", "water the plants", "--repeat", "daily"])
+    main(["done", "1"])
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert len(tasks) == 2
+
+    assert main(["undo"]) == 0
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert len(tasks) == 1
+    assert tasks[0].done is False
+
+
 def test_add_default_priority_is_med(capsys):
     main(["add", "no priority given"])
     main(["list"])

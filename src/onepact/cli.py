@@ -267,6 +267,7 @@ def cmd_show(store: TaskStore, args: argparse.Namespace) -> int:
 
 def cmd_done(store: TaskStore, args: argparse.Namespace) -> int:
     tasks = store.load()
+    backup_path = None
     any_succeeded = False
     ok = True
     for task_id in dict.fromkeys(args.id):
@@ -275,6 +276,8 @@ def cmd_done(store: TaskStore, args: argparse.Namespace) -> int:
             print(f"No task with id {task_id}", file=sys.stderr)
             ok = False
             continue
+        if not any_succeeded:
+            backup_path = _backup_file(store.path)
         any_succeeded = True
         completed, next_task = result
         print(f"Marked #{completed.id} done.")
@@ -285,6 +288,9 @@ def cmd_done(store: TaskStore, args: argparse.Namespace) -> int:
             )
     if any_succeeded:
         store.save(tasks)
+        if backup_path is not None:
+            print(f"Backed up previous data to {backup_path}")
+            _record_undo(store.data_dir, [(store.path, backup_path)])
     return 0 if ok else 1
 
 

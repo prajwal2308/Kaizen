@@ -187,6 +187,24 @@ convenience (item 85) that never reached the other removal commands:
 - [x] 96. `journal tags` -- lists every tag in use across journal entries, with a count per tag, mirroring `onepact tags` for tasks. Journal entries have supported tags since item 77, but there's still no way to see what tags exist without reading `journal.json` by hand, the same gap `onepact tags` (item 63) closed for tasks two phases before journal tags even existed.
 - [x] 97. README documentation for items 93-96.
 
+## Phase 13 — Undo reaches the two commands it never covered
+
+Every destructive command added since item 37 -- `rm`, `migrate`, `archive`,
+`journal rm`, `habit rm` -- backs up its store and records an `undo` entry
+before it touches anything. Checking which commands actually change state
+against that list surfaced two that never got the same treatment, one of
+them a real gap: marking a task done is itself a state change (and, for
+recurring tasks, a second one -- it creates the next occurrence), but
+`storage.py` sets `Task.done = True` in exactly one place and nothing in the
+codebase ever sets it back. Right now there is no way to undo a mistaken
+`done` at all -- not via `undo`, not via `edit`. `habit check` has the same
+gap, plus the multi-name convenience `done`/`rm`/`journal rm`/`habit rm`
+already have (item 85, item 95) that it never picked up:
+
+- [x] 98. `done <id> [<id> ...]` backs up `tasks.json` before its first successful completion and records it in the `undo` log, the same way `rm` already does -- closing the one remaining way to lose data with no way back: marking the wrong task (or tasks) done, including the extra next-occurrence a recurring task creates, currently cannot be reversed by anything.
+- [ ] 99. `habit check <name> [<name> ...]` gains the same multi-name support `done`/`rm`/`journal rm`/`habit rm` already have, plus the same backup-then-`undo` safety net item 98 gives `done` -- checking in several habits at once currently takes one command per habit, and a mistaken check-in (which can reset a streak) has no way back either.
+- [ ] 100. README documentation for items 98-99.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next

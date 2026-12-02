@@ -113,6 +113,12 @@ id that doesn't exist is reported on stderr without stopping the rest
 from being processed; the exit code is `1` if any id was unknown, but
 every id that did exist is still marked done either way.
 
+Like `rm`, `done` backs up the active store before its first
+successful completion, so `onepact undo` right after a `done` (single
+id or several) un-marks them, and for a recurring task also removes
+the next occurrence that `done` created — the whole store goes back to
+exactly how it looked right before the command ran.
+
 `rm` takes more than one id too (`rm 1 2 3`), same as `done` — each
 id is removed and reported on its own line, backed up and saved once
 for the whole batch rather than once per id, and an unknown id doesn't
@@ -244,28 +250,29 @@ Everything onepact stores lives under `~/.onepact/`:
 | `habits.json`              | Habits — always JSON, regardless of `backend`            |
 | `archive.json`              | Tasks moved out by `archive` — always JSON               |
 | `config.toml`              | Settings written by `config set` (or edited by hand)     |
-| `backups/`                 | Timestamped snapshots made before `rm`/`migrate`/`archive`/`journal rm`/`habit rm` write |
+| `backups/`                 | Timestamped snapshots made before `done`/`rm`/`migrate`/`archive`/`journal rm`/`habit rm` write |
 | `.undo.json`                | Pointer used by `undo`; managed automatically             |
 
 ```bash
 onepact undo
 ```
 
-`rm`, `migrate json-to-sqlite`, `archive`, `journal rm`, and `habit rm`
-all copy the file they're about to overwrite into `~/.onepact/backups/`
-(timestamped) before writing, so a mistaken removal, migration, or
-archive run always has a copy to recover from. Nothing is backed up
-the first time any of these commands runs against a fresh data
-directory — there's nothing there yet to protect.
+`done`, `rm`, `migrate json-to-sqlite`, `archive`, `journal rm`, and
+`habit rm` all copy the file they're about to overwrite into
+`~/.onepact/backups/` (timestamped) before writing, so a mistaken
+completion, removal, migration, or archive run always has a copy to
+recover from. Nothing is backed up the first time any of these
+commands runs against a fresh data directory — there's nothing there
+yet to protect.
 
-`onepact undo` reverts whichever of those five was run most recently,
+`onepact undo` reverts whichever of those six was run most recently,
 restoring whatever it backed up. It's a single-level undo: only the
 very last reversible action can be undone, so running `undo` twice in
 a row (with nothing destructive in between) reports "Nothing to undo"
 the second time rather than reaching further back — even if older
 backups are still sitting in `backups/` from earlier in the day.
 
-These automatic backups protect against a bad `rm`, `migrate`,
+These automatic backups protect against a bad `done`, `rm`, `migrate`,
 `archive`, `journal rm`, or `habit rm`, but they live inside
 `~/.onepact/` itself, so they're no help if that whole directory is
 lost, moved, or corrupted. For real disaster recovery, use
