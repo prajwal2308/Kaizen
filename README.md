@@ -250,22 +250,24 @@ Everything onepact stores lives under `~/.onepact/`:
 | `habits.json`              | Habits — always JSON, regardless of `backend`            |
 | `archive.json`              | Tasks moved out by `archive` — always JSON               |
 | `config.toml`              | Settings written by `config set` (or edited by hand)     |
-| `backups/`                 | Timestamped snapshots made before `done`/`rm`/`migrate`/`archive`/`journal rm`/`habit rm` write |
+| `backups/`                 | Timestamped snapshots made before `done`/`rm`/`migrate`/`archive`/`journal rm`/`habit rm`/`habit check` write |
 | `.undo.json`                | Pointer used by `undo`; managed automatically             |
 
 ```bash
 onepact undo
 ```
 
-`done`, `rm`, `migrate json-to-sqlite`, `archive`, `journal rm`, and
-`habit rm` all copy the file they're about to overwrite into
-`~/.onepact/backups/` (timestamped) before writing, so a mistaken
-completion, removal, migration, or archive run always has a copy to
-recover from. Nothing is backed up the first time any of these
-commands runs against a fresh data directory — there's nothing there
-yet to protect.
+`done`, `rm`, `migrate json-to-sqlite`, `archive`, `journal rm`,
+`habit rm`, and `habit check` all copy the file they're about to
+overwrite into `~/.onepact/backups/` (timestamped) before writing, so
+a mistaken completion, removal, migration, archive run, or check-in
+always has a copy to recover from. Nothing is backed up the first time
+any of these commands runs against a fresh data directory — there's
+nothing there yet to protect, and `habit check` specifically also
+skips the backup when every habit it was given was already checked in
+today, since nothing actually changed.
 
-`onepact undo` reverts whichever of those six was run most recently,
+`onepact undo` reverts whichever of those seven was run most recently,
 restoring whatever it backed up. It's a single-level undo: only the
 very last reversible action can be undone, so running `undo` twice in
 a row (with nothing destructive in between) reports "Nothing to undo"
@@ -273,9 +275,9 @@ the second time rather than reaching further back — even if older
 backups are still sitting in `backups/` from earlier in the day.
 
 These automatic backups protect against a bad `done`, `rm`, `migrate`,
-`archive`, `journal rm`, or `habit rm`, but they live inside
-`~/.onepact/` itself, so they're no help if that whole directory is
-lost, moved, or corrupted. For real disaster recovery, use
+`archive`, `journal rm`, `habit rm`, or `habit check`, but they live
+inside `~/.onepact/` itself, so they're no help if that whole
+directory is lost, moved, or corrupted. For real disaster recovery, use
 [`export`](#export--import) to write a copy of your tasks somewhere
 else entirely — a synced folder, another drive, version control — on
 whatever cadence matters to you; `import` brings it back on a fresh
@@ -397,6 +399,7 @@ Entries are stored as JSON in `~/.onepact/journal.json`, separate from
 onepact habit add "exercise" --daily
 onepact habit add "review inbox" --weekly
 onepact habit check "exercise"
+onepact habit check "exercise" "reading"
 onepact habit edit "exercise" "workout"
 onepact habit edit "workout" --weekly
 onepact habit list
@@ -410,12 +413,21 @@ name can only be added once; adding it again errors out rather than
 creating a second habit with the same name, since name is how every
 habit command refers to one.
 
-`habit check <name>` marks today's occurrence of a habit done,
-increasing its streak by one; checking the same habit again later the
-same day doesn't count it twice. If too much time has passed since the
-last check-in — more than a day for a `--daily` habit, more than a
-week for `--weekly` — the streak resets to 1 instead of continuing,
-since the streak was already broken.
+`habit check <name> [<name> ...]` marks today's occurrence of one or
+more habits done, increasing each one's streak by one; checking the
+same habit again later the same day doesn't count it twice (reported
+as "already checked in today" rather than an error). If too much time
+has passed since the last check-in — more than a day for a `--daily`
+habit, more than a week for `--weekly` — the streak resets to 1
+instead of continuing, since the streak was already broken. Each name
+is reported on its own line, and an unknown name doesn't stop the rest
+from being checked in (exit code `1` if any name was unknown, but
+every name that did exist is still checked in either way). Like `done`,
+it backs up `habits.json` before the first actual check-in in a call
+(one already checked in today changes nothing, so it alone triggers no
+backup) and records it in the undo log, so `onepact undo` right after
+a `check` — single name or several — restores every streak and
+`last_checked` it just changed.
 
 `habit edit <name> [<new-name>]` renames a habit, keeping its frequency
 and streak exactly as they were -- only the name changes. Renaming to

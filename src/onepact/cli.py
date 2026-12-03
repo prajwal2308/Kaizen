@@ -542,20 +542,32 @@ def _resolve_due(value: str | None) -> str | None:
 
 def cmd_habit_check(store: HabitStore, args: argparse.Namespace) -> int:
     habits = store.load()
-    habit = next((h for h in habits if h.name == args.name), None)
-    if habit is None:
-        print(f"No habit named {args.name!r}", file=sys.stderr)
-        return 1
-    status = check_in_habit(habit, _today())
-    if status == "already":
-        print(f"Habit {args.name!r} already checked in today.")
-        return 0
-    store.save(habits)
-    if status == "missed":
-        print(f"Checked in {args.name!r}: streak reset to 1 (missed a check-in)")
-    else:
-        print(f"Checked in {args.name!r}: streak is now {habit.streak}")
-    return 0
+    backup_path = None
+    any_succeeded = False
+    ok = True
+    for name in dict.fromkeys(args.name):
+        habit = next((h for h in habits if h.name == name), None)
+        if habit is None:
+            print(f"No habit named {name!r}", file=sys.stderr)
+            ok = False
+            continue
+        status = check_in_habit(habit, _today())
+        if status == "already":
+            print(f"Habit {name!r} already checked in today.")
+            continue
+        if not any_succeeded:
+            backup_path = _backup_file(store.path)
+        any_succeeded = True
+        if status == "missed":
+            print(f"Checked in {name!r}: streak reset to 1 (missed a check-in)")
+        else:
+            print(f"Checked in {name!r}: streak is now {habit.streak}")
+    if any_succeeded:
+        store.save(habits)
+        if backup_path is not None:
+            print(f"Backed up previous data to {backup_path}")
+            _record_undo(store.data_dir, [(store.path, backup_path)])
+    return 0 if ok else 1
 
 
 def _format_habit_line(h: Habit, today: str, color: bool = False) -> str:
@@ -1827,11 +1839,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_habit_check = habit_sub.add_parser(
         "check",
-        help="Mark today's occurrence of a habit done",
-        epilog=_examples('onepact habit check "exercise"'),
+        help="Mark today's occurrence of one or more habits done",
+        epilog=_examples(
+            'onepact habit check "exercise"',
+            'onepact habit check "exercise" "reading"',
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p_habit_check.add_argument("name", help="Habit name")
+    p_habit_check.add_argument("name", nargs="+", help="Habit name(s)")
     p_habit_check.set_defaults(func=cmd_habit_check, store_type="habit")
 
     p_habit_list = habit_sub.add_parser(

@@ -3310,6 +3310,107 @@ def test_habit_check_does_not_disturb_other_habits(tmp_path):
     assert by_name["review inbox"].last_checked is None
 
 
+def test_habit_check_accepts_multiple_names(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "review inbox", "--weekly"])
+    capsys.readouterr()
+
+    assert main(["habit", "check", "exercise", "review inbox"]) == 0
+    out = capsys.readouterr().out
+    assert "Checked in 'exercise': streak is now 1" in out
+    assert "Checked in 'review inbox': streak is now 1" in out
+
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert all(h.streak == 1 for h in habits)
+
+
+def test_habit_check_multiple_names_reports_each_unknown_one(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "check", "exercise", "nonexistent"]) == 1
+    captured = capsys.readouterr()
+    assert "Checked in 'exercise': streak is now 1" in captured.out
+    assert "No habit named 'nonexistent'" in captured.err
+
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert habits[0].streak == 1
+
+
+def test_habit_check_with_only_unknown_names_does_not_write(tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "nonexistent1", "nonexistent2"])
+    assert not (tmp_path / "backups").exists()
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert habits[0].streak == 0
+
+
+def test_habit_check_dedupes_a_repeated_name_in_one_call(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "check", "exercise", "exercise"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("Checked in 'exercise': streak is now 1") == 1
+
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert habits[0].streak == 1
+
+
+def test_habit_check_dedupes_a_repeated_name_alongside_an_unknown_one(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "check", "exercise", "exercise", "nonexistent"]) == 1
+    out = capsys.readouterr().out
+    assert out.count("streak is now 1") == 1
+
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert habits[0].streak == 1
+
+
+def test_habit_check_backs_up_data_before_checking_in(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    before = (tmp_path / "habits.json").read_text()
+    capsys.readouterr()
+
+    assert main(["habit", "check", "exercise"]) == 0
+    out = capsys.readouterr().out
+    assert "Backed up previous data to" in out
+
+    backups = list((tmp_path / "backups").glob("habits.json.*.bak"))
+    assert len(backups) == 1
+    assert backups[0].read_text() == before
+
+
+def test_habit_check_unknown_name_creates_no_backup(tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "nonexistent"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_habit_check_already_checked_in_creates_no_backup(tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "exercise"])
+    assert (tmp_path / "backups").exists()
+    for backup in (tmp_path / "backups").glob("*"):
+        backup.unlink()
+
+    main(["habit", "check", "exercise"])
+    assert not list((tmp_path / "backups").glob("*"))
+
+
+def test_undo_reverts_a_multi_name_habit_check(tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "review inbox", "--weekly"])
+    main(["habit", "check", "exercise", "review inbox"])
+
+    assert main(["undo"]) == 0
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert all(h.streak == 0 for h in habits)
+    assert all(h.last_checked is None for h in habits)
+
+
 def test_habit_list_empty(capsys):
     assert main(["habit", "list"]) == 0
     out = capsys.readouterr().out
