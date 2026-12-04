@@ -3411,6 +3411,28 @@ def test_undo_reverts_a_multi_name_habit_check(tmp_path):
     assert all(h.last_checked is None for h in habits)
 
 
+def test_habit_check_already_checked_in_name_alongside_a_new_one_still_backs_up(
+    capsys, tmp_path
+):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "exercise"])
+    main(["habit", "add", "reading", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "check", "exercise", "reading", "bogus"]) == 1
+    captured = capsys.readouterr()
+    assert "already checked in today" in captured.out
+    assert "Checked in 'reading': streak is now 1" in captured.out
+    assert "No habit named 'bogus'" in captured.err
+    assert "Backed up previous data to" in captured.out
+
+    assert main(["undo"]) == 0
+    habits = {h.name: h for h in HabitStore(data_dir=tmp_path).load()}
+    assert habits["exercise"].streak == 1
+    assert habits["reading"].streak == 0
+    assert habits["reading"].last_checked is None
+
+
 def test_habit_list_empty(capsys):
     assert main(["habit", "list"]) == 0
     out = capsys.readouterr().out

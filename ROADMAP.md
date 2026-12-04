@@ -203,7 +203,7 @@ already have (item 85, item 95) that it never picked up:
 
 - [x] 98. `done <id> [<id> ...]` backs up `tasks.json` before its first successful completion and records it in the `undo` log, the same way `rm` already does -- closing the one remaining way to lose data with no way back: marking the wrong task (or tasks) done, including the extra next-occurrence a recurring task creates, currently cannot be reversed by anything.
 - [x] 99. `habit check <name> [<name> ...]` gains the same multi-name support `done`/`rm`/`journal rm`/`habit rm` already have, plus the same backup-then-`undo` safety net item 98 gives `done` -- checking in several habits at once currently takes one command per habit, and a mistaken check-in (which can reset a streak) has no way back either.
-- [ ] 100. README documentation for items 98-99.
+- [x] 100. README documentation for items 98-99.
 
 ---
 
