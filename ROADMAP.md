@@ -205,6 +205,19 @@ already have (item 85, item 95) that it never picked up:
 - [x] 99. `habit check <name> [<name> ...]` gains the same multi-name support `done`/`rm`/`journal rm`/`habit rm` already have, plus the same backup-then-`undo` safety net item 98 gives `done` -- checking in several habits at once currently takes one command per habit, and a mistaken check-in (which can reset a streak) has no way back either.
 - [x] 100. README documentation for items 98-99.
 
+## Phase 14 — Find and show catch up to list and the multi-target commands
+
+Every roadmap item through Phase 13 is checked off (item 59 stays blocked
+on the external decision noted there). Reading `cli.py` once more for
+commands that do nearly the same thing but don't yet match surfaced two
+more real gaps -- one left over from item 93 itself, and one more command
+pair that never picked up the multi-target convenience `done`/`rm`/
+`journal rm`/`habit rm`/`habit check` already share:
+
+- [x] 101. `find` gains `--overdue` and `--sort {priority,due,created}`, matching the two filters `list` already has that item 93 didn't reach -- item 93 gave `find` the same `--tag`/`--priority` filters `list` has, but `find` still always sorts by priority and has no way to narrow to just overdue tasks, even though `list` has supported both for phases now.
+- [ ] 102. `show <id> [<id> ...]` and `journal show <id> [<id> ...]` accept more than one id per call, printing each one's full detail in turn (separated the way multiple `done`/`rm` results already are) -- reviewing several tasks or entries in detail currently takes one full command per id, the same repetitiveness `done` (item 85) and the removal commands (item 95) already solved for their own commands.
+- [ ] 103. README documentation for items 101-102.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next

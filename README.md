@@ -42,6 +42,8 @@ onepact list --overdue
 onepact tags
 onepact find passport
 onepact find passport --tag admin --priority high
+onepact find passport --overdue
+onepact find passport --sort due
 onepact show 1
 onepact edit 1 "write and send the weekly review"
 onepact edit 1 "write and send the weekly review" --due today
@@ -58,10 +60,12 @@ onepact rm 1 2 3
 
 `find` searches task titles with a case-insensitive substring match; like
 `list`, it hides completed tasks unless you pass `--all`. It also takes
-the same `--tag <t>` (repeatable, narrows to tasks with all of them)
-and `--priority <p>` filters `list` has, so a title search can be
-narrowed the same way a plain listing can — `find passport --tag
-admin --priority high` combines all three.
+the same `--tag <t>` (repeatable, narrows to tasks with all of them),
+`--priority <p>`, `--overdue`, and `--sort {priority,due,created}`
+`list` has (same defaults too — unsorted output is priority order), so
+a title search can be filtered and ordered the same way a plain listing
+can — `find passport --tag admin --priority high --overdue` combines
+all four.
 
 `list --tag <t>`, `--priority <p>`, and `--overdue` all combine — pass
 several to narrow down further, e.g. `list --tag home --priority high`

@@ -212,11 +212,18 @@ def cmd_find(store: TaskStore, args: argparse.Namespace) -> int:
         matches = [t for t in matches if all(tag in t.tags for tag in args.tags)]
     if args.priority:
         matches = [t for t in matches if t.priority == args.priority]
+    today = _today().isoformat()
+    if args.overdue:
+        matches = [t for t in matches if is_overdue(t, today)]
     if not matches:
         print("No matching tasks.")
         return 0
-    matches.sort(key=lambda t: (priority_rank(t.priority), t.id))
-    today = _today().isoformat()
+    if args.sort == "due":
+        matches.sort(key=lambda t: (t.due is None, t.due or "", t.id))
+    elif args.sort == "created":
+        matches.sort(key=lambda t: (t.created_at, t.id))
+    else:
+        matches.sort(key=lambda t: (priority_rank(t.priority), t.id))
     color = should_color()
     for t in matches:
         print(_format_task_line(t, today, color))
@@ -1376,6 +1383,8 @@ def build_parser() -> argparse.ArgumentParser:
             "onepact find passport",
             "onepact find passport --all",
             "onepact find passport --tag admin --priority high",
+            "onepact find passport --overdue",
+            "onepact find passport --sort due",
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1393,6 +1402,15 @@ def build_parser() -> argparse.ArgumentParser:
         choices=PRIORITIES,
         default=None,
         help="Filter to tasks with this priority",
+    )
+    p_find.add_argument(
+        "--overdue", action="store_true", help="Show only overdue matches"
+    )
+    p_find.add_argument(
+        "--sort",
+        choices=("priority", "due", "created"),
+        default="priority",
+        help="Sort order (default: priority)",
     )
     p_find.set_defaults(func=cmd_find)
 

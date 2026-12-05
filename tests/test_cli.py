@@ -2254,6 +2254,78 @@ def test_find_sorts_by_priority(capsys):
     assert out.index("docs high") < out.index("docs low")
 
 
+def test_find_overdue_shows_only_overdue_matches(capsys):
+    main(["add", "passport past due", "--due", "2000-01-01"])
+    main(["add", "passport future due", "--due", "2099-01-01"])
+    main(["add", "passport no due date"])
+    capsys.readouterr()
+
+    main(["find", "passport", "--overdue"])
+    out = capsys.readouterr().out
+    assert "passport past due" in out
+    assert "passport future due" not in out
+    assert "passport no due date" not in out
+
+
+def test_find_overdue_no_matches(capsys):
+    main(["add", "passport future due", "--due", "2099-01-01"])
+    capsys.readouterr()
+
+    assert main(["find", "passport", "--overdue"]) == 0
+    out = capsys.readouterr().out
+    assert "No matching tasks." in out
+
+
+def test_find_overdue_combines_with_tag_and_priority(capsys):
+    main(["add", "match", "--due", "2000-01-01", "--priority", "high", "--tag", "work"])
+    main(["add", "wrong priority", "--due", "2000-01-01", "--priority", "low", "--tag", "work"])
+    main(["add", "not overdue", "--due", "2099-01-01", "--priority", "high", "--tag", "work"])
+    capsys.readouterr()
+
+    main(["find", "match", "--tag", "work", "--priority", "high", "--overdue"])
+    out = capsys.readouterr().out
+    assert "match" in out
+    assert "wrong priority" not in out
+    assert "not overdue" not in out
+
+
+def test_find_sort_due_earliest_first(capsys):
+    main(["add", "docs later", "--due", "2099-01-05"])
+    main(["add", "docs sooner", "--due", "2099-01-01"])
+    capsys.readouterr()
+
+    main(["find", "docs", "--sort", "due"])
+    out = capsys.readouterr().out
+    assert out.index("docs sooner") < out.index("docs later")
+
+
+def test_find_sort_created_oldest_first(capsys):
+    main(["add", "docs first"])
+    main(["add", "docs second"])
+    capsys.readouterr()
+
+    main(["find", "docs", "--sort", "created"])
+    out = capsys.readouterr().out
+    assert out.index("docs first") < out.index("docs second")
+
+
+def test_find_sort_applies_after_overdue_filter(capsys):
+    main(["add", "docs overdue later", "--due", "2000-01-05"])
+    main(["add", "docs overdue sooner", "--due", "2000-01-01"])
+    main(["add", "docs not overdue", "--due", "2099-01-01"])
+    capsys.readouterr()
+
+    main(["find", "docs", "--overdue", "--sort", "due"])
+    out = capsys.readouterr().out
+    assert "docs not overdue" not in out
+    assert out.index("docs overdue sooner") < out.index("docs overdue later")
+
+
+def test_find_sort_invalid_choice_errors():
+    with pytest.raises(SystemExit):
+        main(["find", "docs", "--sort", "urgent"])
+
+
 def test_tags_empty_store(capsys):
     assert main(["tags"]) == 0
     out = capsys.readouterr().out
