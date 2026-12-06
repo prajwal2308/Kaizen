@@ -248,28 +248,35 @@ def cmd_tags(store: TaskStore, args: argparse.Namespace) -> int:
 
 def cmd_show(store: TaskStore, args: argparse.Namespace) -> int:
     tasks = store.load()
-    for t in tasks:
-        if t.id == args.id:
-            today = _today().isoformat()
-            color = should_color()
-            print(f"#{t.id} {t.title}")
-            status = "done" if t.done else "pending"
-            print(f"Status: {colorize(status, 'green' if t.done else 'yellow', enabled=color)}")
-            print(f"Priority: {colorize(t.priority, _PRIORITY_COLOR[t.priority], enabled=color)}")
-            due_line = f"Due: {t.due}" if t.due else "Due: (none)"
-            if t.due and is_overdue(t, today):
-                due_line += colorize(" (OVERDUE)", "red", "bold", enabled=color)
-            elif t.due and is_due_today(t, today):
-                due_line += colorize(" (DUE TODAY)", "cyan", "bold", enabled=color)
-            print(due_line)
-            print(f"Tags: {', '.join(t.tags) if t.tags else '(none)'}")
-            print(f"Repeat: {t.repeat}" if t.repeat else "Repeat: (none)")
-            print(f"Created: {t.created_at}")
-            if t.done_at:
-                print(f"Completed: {t.done_at}")
-            return 0
-    print(f"No task with id {args.id}", file=sys.stderr)
-    return 1
+    today = _today().isoformat()
+    color = should_color()
+    ok = True
+    first = True
+    for task_id in dict.fromkeys(args.id):
+        t = next((t for t in tasks if t.id == task_id), None)
+        if t is None:
+            print(f"No task with id {task_id}", file=sys.stderr)
+            ok = False
+            continue
+        if not first:
+            print()
+        first = False
+        print(f"#{t.id} {t.title}")
+        status = "done" if t.done else "pending"
+        print(f"Status: {colorize(status, 'green' if t.done else 'yellow', enabled=color)}")
+        print(f"Priority: {colorize(t.priority, _PRIORITY_COLOR[t.priority], enabled=color)}")
+        due_line = f"Due: {t.due}" if t.due else "Due: (none)"
+        if t.due and is_overdue(t, today):
+            due_line += colorize(" (OVERDUE)", "red", "bold", enabled=color)
+        elif t.due and is_due_today(t, today):
+            due_line += colorize(" (DUE TODAY)", "cyan", "bold", enabled=color)
+        print(due_line)
+        print(f"Tags: {', '.join(t.tags) if t.tags else '(none)'}")
+        print(f"Repeat: {t.repeat}" if t.repeat else "Repeat: (none)")
+        print(f"Created: {t.created_at}")
+        if t.done_at:
+            print(f"Completed: {t.done_at}")
+    return 0 if ok else 1
 
 
 def cmd_done(store: TaskStore, args: argparse.Namespace) -> int:
@@ -414,15 +421,22 @@ def cmd_journal_tags(store: JournalStore, args: argparse.Namespace) -> int:
 
 def cmd_journal_show(store: JournalStore, args: argparse.Namespace) -> int:
     entries = store.load()
-    for e in entries:
-        if e.id == args.id:
-            print(f"#{e.id} [{e.created_at}]")
-            print(f"Task: #{e.task_id}" if e.task_id is not None else "Task: (none)")
-            print(f"Tags: {', '.join(e.tags) if e.tags else '(none)'}")
-            print(e.body)
-            return 0
-    print(f"No journal entry with id {args.id}", file=sys.stderr)
-    return 1
+    ok = True
+    first = True
+    for entry_id in dict.fromkeys(args.id):
+        e = next((e for e in entries if e.id == entry_id), None)
+        if e is None:
+            print(f"No journal entry with id {entry_id}", file=sys.stderr)
+            ok = False
+            continue
+        if not first:
+            print()
+        first = False
+        print(f"#{e.id} [{e.created_at}]")
+        print(f"Task: #{e.task_id}" if e.task_id is not None else "Task: (none)")
+        print(f"Tags: {', '.join(e.tags) if e.tags else '(none)'}")
+        print(e.body)
+    return 0 if ok else 1
 
 
 def cmd_journal_edit(store: JournalStore, args: argparse.Namespace) -> int:
@@ -1425,11 +1439,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_show = sub.add_parser(
         "show",
-        help="Show full details for a task",
-        epilog=_examples("onepact show 1"),
+        help="Show full details for one or more tasks",
+        epilog=_examples("onepact show 1", "onepact show 1 2 3"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p_show.add_argument("id", type=int, help="Task id")
+    p_show.add_argument("id", type=int, nargs="+", help="Task id(s)")
     p_show.set_defaults(func=cmd_show)
 
     p_review = sub.add_parser(
@@ -1734,11 +1748,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_journal_show = journal_sub.add_parser(
         "show",
-        help="Show a single journal entry",
-        epilog=_examples("onepact journal show 1"),
+        help="Show one or more journal entries",
+        epilog=_examples("onepact journal show 1", "onepact journal show 1 2 3"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p_journal_show.add_argument("id", type=int, help="Entry id")
+    p_journal_show.add_argument("id", type=int, nargs="+", help="Entry id(s)")
     p_journal_show.set_defaults(func=cmd_journal_show, store_type="journal")
 
     p_journal_edit = journal_sub.add_parser(

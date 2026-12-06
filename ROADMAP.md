@@ -215,7 +215,7 @@ pair that never picked up the multi-target convenience `done`/`rm`/
 `journal rm`/`habit rm`/`habit check` already share:
 
 - [x] 101. `find` gains `--overdue` and `--sort {priority,due,created}`, matching the two filters `list` already has that item 93 didn't reach -- item 93 gave `find` the same `--tag`/`--priority` filters `list` has, but `find` still always sorts by priority and has no way to narrow to just overdue tasks, even though `list` has supported both for phases now.
-- [ ] 102. `show <id> [<id> ...]` and `journal show <id> [<id> ...]` accept more than one id per call, printing each one's full detail in turn (separated the way multiple `done`/`rm` results already are) -- reviewing several tasks or entries in detail currently takes one full command per id, the same repetitiveness `done` (item 85) and the removal commands (item 95) already solved for their own commands.
+- [x] 102. `show <id> [<id> ...]` and `journal show <id> [<id> ...]` accept more than one id per call, printing each one's full detail in turn (separated the way multiple `done`/`rm` results already are) -- reviewing several tasks or entries in detail currently takes one full command per id, the same repetitiveness `done` (item 85) and the removal commands (item 95) already solved for their own commands.
 - [ ] 103. README documentation for items 101-102.
 
 ---

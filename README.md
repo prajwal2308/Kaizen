@@ -45,6 +45,7 @@ onepact find passport --tag admin --priority high
 onepact find passport --overdue
 onepact find passport --sort due
 onepact show 1
+onepact show 1 2 3
 onepact edit 1 "write and send the weekly review"
 onepact edit 1 "write and send the weekly review" --due today
 onepact edit 1 --priority high
@@ -88,6 +89,15 @@ shows its due date with no marker at all.
 count of how many tasks carry it — useful for finding out what tags
 exist before filtering `list --tag <t>` with one. Like `list`/`find`,
 it excludes completed tasks unless you pass `--all`.
+
+`show <id> [<id> ...]` prints full detail for one or more tasks —
+status, priority, due date (with the same `OVERDUE`/`DUE TODAY`
+markers `list`/`find` use), tags, repeat setting, and timestamps. Give
+it more than one id to review several at once; each is printed in
+turn with a blank line between them, and an unknown id is reported on
+stderr without stopping the rest from being shown (exit code `1` if
+any id was unknown, same convention `done`/`rm` follow). `show` only
+ever reads, so there's nothing for `onepact undo` to reverse here.
 
 `--due` accepts `today` and `tomorrow` as shorthand for the actual
 date, on both `add` and `edit` — resolved to a real `YYYY-MM-DD` the
@@ -343,6 +353,7 @@ onepact journal list --limit 5
 onepact journal list --tag work
 onepact journal list --tag work --tag urgent
 onepact journal show 1
+onepact journal show 1 2 3
 onepact journal edit 1
 onepact journal edit 1 --tag work --tag urgent
 onepact journal edit 1 --task 2
@@ -367,8 +378,10 @@ tasks; `journal list --tag <t>` filters to entries with that tag, and
 `--tag` is repeatable there too (`--tag work --tag urgent` narrows to
 entries with all of them), same as `list --tag` for tasks.
 `journal list` shows entries most recent first, one line each,
-optionally capped with `--limit N`. `journal show <id>` prints an
-entry's full body. `journal edit <id>` opens that entry's existing body
+optionally capped with `--limit N`. `journal show <id> [<id> ...]`
+prints one or more entries' full bodies -- give it more than one id to
+review several at once, each printed in turn with a blank line between
+them, same as `show` does for tasks. `journal edit <id>` opens that entry's existing body
 in `$EDITOR` so you can fix it in place -- the id and timestamp always
 stay the same; an empty result aborts the whole edit without saving
 anything, same as leaving a new entry blank. Add `--tag` (repeatable)

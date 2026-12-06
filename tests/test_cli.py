@@ -1505,6 +1505,47 @@ def test_show_unknown_id_errors():
     assert main(["show", "999"]) == 1
 
 
+def test_show_accepts_multiple_ids(capsys):
+    main(["add", "task one"])
+    main(["add", "task two"])
+    capsys.readouterr()
+
+    assert main(["show", "1", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "#1 task one" in out
+    assert "#2 task two" in out
+    assert out.index("#1 task one") < out.index("#2 task two")
+
+
+def test_show_multiple_ids_are_separated_by_a_blank_line(capsys):
+    main(["add", "task one"])
+    main(["add", "task two"])
+    capsys.readouterr()
+
+    main(["show", "1", "2"])
+    out = capsys.readouterr().out
+    assert "\n\n#2 task two" in out
+
+
+def test_show_multiple_ids_reports_each_unknown_one(capsys):
+    main(["add", "task one"])
+    capsys.readouterr()
+
+    assert main(["show", "1", "999"]) == 1
+    captured = capsys.readouterr()
+    assert "#1 task one" in captured.out
+    assert "No task with id 999" in captured.err
+
+
+def test_show_dedupes_a_repeated_id_in_one_call(capsys):
+    main(["add", "task one"])
+    capsys.readouterr()
+
+    main(["show", "1", "1"])
+    out = capsys.readouterr().out
+    assert out.count("#1 task one") == 1
+
+
 def test_edit_changes_title(capsys):
     main(["add", "original title"])
     capsys.readouterr()
@@ -2564,6 +2605,47 @@ def test_journal_show_displays_full_multiline_body(capsys, tmp_path):
 
 def test_journal_show_unknown_id_errors():
     assert main(["journal", "show", "999"]) == 1
+
+
+def test_journal_show_accepts_multiple_ids(capsys):
+    main(["journal", "first entry"])
+    main(["journal", "second entry"])
+    capsys.readouterr()
+
+    assert main(["journal", "show", "1", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "first entry" in out
+    assert "second entry" in out
+    assert out.index("first entry") < out.index("second entry")
+
+
+def test_journal_show_multiple_ids_are_separated_by_a_blank_line(capsys):
+    main(["journal", "first entry"])
+    main(["journal", "second entry"])
+    capsys.readouterr()
+
+    main(["journal", "show", "1", "2"])
+    out = capsys.readouterr().out
+    assert "\n\n#2" in out
+
+
+def test_journal_show_multiple_ids_reports_each_unknown_one(capsys):
+    main(["journal", "first entry"])
+    capsys.readouterr()
+
+    assert main(["journal", "show", "1", "999"]) == 1
+    captured = capsys.readouterr()
+    assert "first entry" in captured.out
+    assert "No journal entry with id 999" in captured.err
+
+
+def test_journal_show_dedupes_a_repeated_id_in_one_call(capsys):
+    main(["journal", "first entry"])
+    capsys.readouterr()
+
+    main(["journal", "show", "1", "1"])
+    out = capsys.readouterr().out
+    assert out.count("first entry") == 1
 
 
 def test_journal_add_with_task_links_entry(capsys, tmp_path):
