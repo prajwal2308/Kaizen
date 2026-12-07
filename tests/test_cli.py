@@ -1546,6 +1546,16 @@ def test_show_dedupes_a_repeated_id_in_one_call(capsys):
     assert out.count("#1 task one") == 1
 
 
+def test_show_dedupes_a_repeated_id_alongside_an_unknown_one(capsys):
+    main(["add", "task one"])
+    capsys.readouterr()
+
+    assert main(["show", "1", "1", "999"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.count("#1 task one") == 1
+    assert "No task with id 999" in captured.err
+
+
 def test_edit_changes_title(capsys):
     main(["add", "original title"])
     capsys.readouterr()
@@ -2646,6 +2656,16 @@ def test_journal_show_dedupes_a_repeated_id_in_one_call(capsys):
     main(["journal", "show", "1", "1"])
     out = capsys.readouterr().out
     assert out.count("first entry") == 1
+
+
+def test_journal_show_dedupes_a_repeated_id_alongside_an_unknown_one(capsys):
+    main(["journal", "first entry"])
+    capsys.readouterr()
+
+    assert main(["journal", "show", "1", "1", "999"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.count("first entry") == 1
+    assert "No journal entry with id 999" in captured.err
 
 
 def test_journal_add_with_task_links_entry(capsys, tmp_path):
