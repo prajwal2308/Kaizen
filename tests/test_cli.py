@@ -1741,6 +1741,43 @@ def test_edit_combines_multiple_fields_in_one_call(capsys):
     assert "Repeat: weekly" in out
 
 
+def test_edit_backs_up_data_before_changing(capsys, tmp_path):
+    main(["add", "renew passport"])
+    before = (tmp_path / "tasks.json").read_text()
+    capsys.readouterr()
+
+    assert main(["edit", "1", "--priority", "high"]) == 0
+    out = capsys.readouterr().out
+    assert "Backed up previous data to" in out
+
+    backups = list((tmp_path / "backups").glob("tasks.json.*.bak"))
+    assert len(backups) == 1
+    assert backups[0].read_text() == before
+
+
+def test_edit_unknown_id_creates_no_backup(tmp_path):
+    main(["add", "renew passport"])
+    main(["edit", "999", "--priority", "high"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_edit_nothing_to_edit_creates_no_backup(tmp_path):
+    main(["add", "renew passport"])
+    main(["edit", "1"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_undo_reverts_edit(tmp_path):
+    main(["add", "renew passport", "--priority", "low"])
+    main(["edit", "1", "renamed", "--priority", "high", "--tag", "admin"])
+
+    assert main(["undo"]) == 0
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert tasks[0].title == "renew passport"
+    assert tasks[0].priority == "low"
+    assert tasks[0].tags == []
+
+
 def test_rm_removes_task(capsys):
     main(["add", "temp task"])
     assert main(["rm", "1"]) == 0
@@ -2945,6 +2982,45 @@ def test_journal_edit_editor_failure_reported(monkeypatch, capsys):
     assert "Could not open editor" in err
 
 
+def test_journal_edit_backs_up_data_before_changing(monkeypatch, capsys, tmp_path):
+    main(["journal", "original entry"])
+    before = (tmp_path / "journal.json").read_text()
+    capsys.readouterr()
+    monkeypatch.setattr("onepact.cli._read_entry_from_editor", lambda initial="": "fixed entry\n")
+
+    assert main(["journal", "edit", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "Backed up previous data to" in out
+
+    backups = list((tmp_path / "backups").glob("journal.json.*.bak"))
+    assert len(backups) == 1
+    assert backups[0].read_text() == before
+
+
+def test_journal_edit_unknown_id_creates_no_backup(tmp_path):
+    main(["journal", "edit", "999"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_journal_edit_empty_result_creates_no_backup(monkeypatch, tmp_path):
+    main(["journal", "original entry"])
+    monkeypatch.setattr("onepact.cli._read_entry_from_editor", lambda initial="": "   ")
+
+    main(["journal", "edit", "1"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_undo_reverts_journal_edit(monkeypatch, tmp_path):
+    main(["journal", "original entry", "--tag", "work"])
+    monkeypatch.setattr("onepact.cli._read_entry_from_editor", lambda initial="": "changed entry\n")
+    main(["journal", "edit", "1", "--tag", "urgent"])
+
+    assert main(["undo"]) == 0
+    entries = JournalStore(data_dir=tmp_path).load()
+    assert entries[0].body == "original entry"
+    assert entries[0].tags == ["work"]
+
+
 def test_journal_search_finds_matching_entries(capsys):
     main(["journal", "wrote the onboarding docs"])
     main(["journal", "fixed a bug in the parser"])
@@ -3369,6 +3445,48 @@ def test_habit_edit_rejects_both_daily_and_weekly():
     main(["habit", "add", "exercise", "--daily"])
     with pytest.raises(SystemExit):
         main(["habit", "edit", "exercise", "--daily", "--weekly"])
+
+
+def test_habit_edit_backs_up_data_before_changing(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    before = (tmp_path / "habits.json").read_text()
+    capsys.readouterr()
+
+    assert main(["habit", "edit", "exercise", "--weekly"]) == 0
+    out = capsys.readouterr().out
+    assert "Backed up previous data to" in out
+
+    backups = list((tmp_path / "backups").glob("habits.json.*.bak"))
+    assert len(backups) == 1
+    assert backups[0].read_text() == before
+
+
+def test_habit_edit_unknown_name_creates_no_backup(tmp_path):
+    main(["habit", "edit", "nonexistent", "--daily"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_habit_edit_collision_creates_no_backup(tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "reading", "--daily"])
+    main(["habit", "edit", "exercise", "reading"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_habit_edit_nothing_to_edit_creates_no_backup(tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "edit", "exercise"])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_undo_reverts_habit_edit(tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "edit", "exercise", "workout", "--weekly"])
+
+    assert main(["undo"]) == 0
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert habits[0].name == "exercise"
+    assert habits[0].frequency == "daily"
 
 
 def test_habit_check_increments_streak_from_zero(capsys, tmp_path):

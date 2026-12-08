@@ -321,6 +321,7 @@ def cmd_edit(store: TaskStore, args: argparse.Namespace) -> int:
     tasks = store.load()
     for t in tasks:
         if t.id == args.id:
+            backup_path = _backup_file(store.path)
             if args.title is not None:
                 t.title = args.title
             if args.due is not None:
@@ -333,6 +334,9 @@ def cmd_edit(store: TaskStore, args: argparse.Namespace) -> int:
                 t.repeat = args.repeat
             store.save(tasks)
             print(f"Edited #{t.id}: {t.title}")
+            if backup_path is not None:
+                print(f"Backed up previous data to {backup_path}")
+                _record_undo(store.data_dir, [(store.path, backup_path)])
             return 0
     print(f"No task with id {args.id}", file=sys.stderr)
     return 1
@@ -457,6 +461,7 @@ def cmd_journal_edit(store: JournalStore, args: argparse.Namespace) -> int:
     if not body:
         print("Empty entry, nothing changed.", file=sys.stderr)
         return 1
+    backup_path = _backup_file(store.path)
     entry.body = body
     if args.tags is not None:
         entry.tags = list(dict.fromkeys(args.tags))
@@ -464,6 +469,9 @@ def cmd_journal_edit(store: JournalStore, args: argparse.Namespace) -> int:
         entry.task_id = args.task
     store.save(entries)
     print(f"Edited #{entry.id}")
+    if backup_path is not None:
+        print(f"Backed up previous data to {backup_path}")
+        _record_undo(store.data_dir, [(store.path, backup_path)])
     return 0
 
 
@@ -531,6 +539,8 @@ def cmd_habit_edit(store: HabitStore, args: argparse.Namespace) -> int:
         if args.new_name != habit.name and any(h.name == args.new_name for h in habits):
             print(f"Habit {args.new_name!r} already exists", file=sys.stderr)
             return 1
+    backup_path = _backup_file(store.path)
+    if args.new_name is not None:
         habit.name = args.new_name
     if args.daily:
         habit.frequency = "daily"
@@ -541,6 +551,9 @@ def cmd_habit_edit(store: HabitStore, args: argparse.Namespace) -> int:
         print(f"Renamed habit {args.name!r} to {args.new_name!r}")
     if args.daily or args.weekly:
         print(f"Changed {habit.name!r} to check in {habit.frequency}")
+    if backup_path is not None:
+        print(f"Backed up previous data to {backup_path}")
+        _record_undo(store.data_dir, [(store.path, backup_path)])
     return 0
 
 

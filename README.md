@@ -111,7 +111,10 @@ field it names, and anything you don't pass is left exactly as it was.
 (not add to them); pass it more than once to set several at once, the
 same way `add --tag` does. Calling `edit <id>` with no title and no
 flags at all is rejected rather than treated as a no-op save, since
-there'd be nothing to change.
+there'd be nothing to change. Like `rm`, `edit` backs up `tasks.json`
+before applying the change and records it in the undo log, so
+`onepact undo` right after an `edit` restores every field it just
+changed — not just one of them.
 
 `--repeat {daily,weekly}` on `add` marks a task as recurring, shown as
 `[repeat: daily]`/`[repeat: weekly]` in `list` and `find`, and as a
@@ -264,34 +267,36 @@ Everything onepact stores lives under `~/.onepact/`:
 | `habits.json`              | Habits — always JSON, regardless of `backend`            |
 | `archive.json`              | Tasks moved out by `archive` — always JSON               |
 | `config.toml`              | Settings written by `config set` (or edited by hand)     |
-| `backups/`                 | Timestamped snapshots made before `done`/`rm`/`migrate`/`archive`/`journal rm`/`habit rm`/`habit check` write |
+| `backups/`                 | Timestamped snapshots made before `edit`/`done`/`rm`/`migrate`/`archive`/`journal rm`/`habit rm`/`habit check`/`journal edit`/`habit edit` write |
 | `.undo.json`                | Pointer used by `undo`; managed automatically             |
 
 ```bash
 onepact undo
 ```
 
-`done`, `rm`, `migrate json-to-sqlite`, `archive`, `journal rm`,
-`habit rm`, and `habit check` all copy the file they're about to
-overwrite into `~/.onepact/backups/` (timestamped) before writing, so
-a mistaken completion, removal, migration, archive run, or check-in
-always has a copy to recover from. Nothing is backed up the first time
-any of these commands runs against a fresh data directory — there's
-nothing there yet to protect, and `habit check` specifically also
-skips the backup when every habit it was given was already checked in
-today, since nothing actually changed.
+`edit`, `done`, `rm`, `migrate json-to-sqlite`, `archive`, `journal rm`,
+`habit rm`, `habit check`, `journal edit`, and `habit edit` all copy
+the file they're about to overwrite into `~/.onepact/backups/`
+(timestamped) before writing, so a mistaken edit, completion, removal,
+migration, archive run, or check-in always has a copy to recover from.
+Nothing is backed up the first time any of these commands runs against
+a fresh data directory — there's nothing there yet to protect, and
+`habit check` specifically also skips the backup when every habit it
+was given was already checked in today, since nothing actually
+changed.
 
-`onepact undo` reverts whichever of those seven was run most recently,
+`onepact undo` reverts whichever of those ten was run most recently,
 restoring whatever it backed up. It's a single-level undo: only the
 very last reversible action can be undone, so running `undo` twice in
 a row (with nothing destructive in between) reports "Nothing to undo"
 the second time rather than reaching further back — even if older
 backups are still sitting in `backups/` from earlier in the day.
 
-These automatic backups protect against a bad `done`, `rm`, `migrate`,
-`archive`, `journal rm`, `habit rm`, or `habit check`, but they live
-inside `~/.onepact/` itself, so they're no help if that whole
-directory is lost, moved, or corrupted. For real disaster recovery, use
+These automatic backups protect against a bad `edit`, `done`, `rm`,
+`migrate`, `archive`, `journal rm`, `habit rm`, `habit check`,
+`journal edit`, or `habit edit`, but they live inside `~/.onepact/`
+itself, so they're no help if that whole directory is lost, moved, or
+corrupted. For real disaster recovery, use
 [`export`](#export--import) to write a copy of your tasks somewhere
 else entirely — a synced folder, another drive, version control — on
 whatever cadence matters to you; `import` brings it back on a fresh
@@ -388,7 +393,10 @@ anything, same as leaving a new entry blank. Add `--tag` (repeatable)
 to replace the entry's tags, or `--task <id>` to change which task
 it's linked to (rejected for an unknown id, checked before `$EDITOR`
 even opens) -- either or both combine with the body edit in the same
-call; omit them and the existing tags/link carry over untouched.
+call; omit them and the existing tags/link carry over untouched. Like
+`edit`, it backs up `journal.json` before saving and records it in the
+undo log, so `onepact undo` right after a `journal edit` restores the
+body, tags, and task link together.
 `journal search <text>` does a case-insensitive substring search across entry bodies,
 most recent match first; it also takes the same `--tag <t>` (repeatable,
 narrows to entries with all of them) filter `journal list` has, so a
@@ -455,7 +463,9 @@ without renaming it; pass both to rename and change frequency in one
 call. Either way the streak and check-in history carry over untouched.
 Calling `habit edit <name>` with no new name and no frequency flag is
 rejected rather than treated as a no-op, since there'd be nothing to
-change.
+change. Like `edit`, it backs up `habits.json` before saving and
+records it in the undo log, so `onepact undo` right after a
+`habit edit` restores the name and frequency it just changed.
 
 `habit list` shows every habit's name, frequency, and current streak,
 flagging whichever ones you've already checked in on today.

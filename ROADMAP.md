@@ -218,6 +218,19 @@ pair that never picked up the multi-target convenience `done`/`rm`/
 - [x] 102. `show <id> [<id> ...]` and `journal show <id> [<id> ...]` accept more than one id per call, printing each one's full detail in turn (separated the way multiple `done`/`rm` results already are) -- reviewing several tasks or entries in detail currently takes one full command per id, the same repetitiveness `done` (item 85) and the removal commands (item 95) already solved for their own commands.
 - [x] 103. README documentation for items 101-102.
 
+## Phase 15 — Edit joins the safety net; archive list catches up to list
+
+Every roadmap item through Phase 14 is checked off (item 59 stays blocked
+on the external decision noted there). Checking every state-changing
+command against the backup-then-`undo` safety net `rm`/`migrate`/`archive`/
+`journal rm`/`habit rm`/`done`/`habit check` already share turned up the
+last command family that never picked it up, plus one more read-only
+command left behind the filters its siblings already have:
+
+- [x] 104. `edit`, `journal edit`, and `habit edit` back up their store before applying any change and record it in the `undo` log, the same safety net every other state-changing command already has -- right now a mistaken `edit` (the wrong title, priority flipped to the wrong value, tags wiped by a typo'd `--tag`) has no way back at all, not via `undo`, not by re-editing, since the old values are gone the moment the new ones are saved.
+- [ ] 105. `archive list` gains `--tag` (repeatable) and `--priority`, matching the filters `list`/`find` already have, plus `--sort {priority,due,created}` -- archived tasks are plain `Task` objects with the same fields, but `archive list` still has no way to narrow or reorder what it shows, even though `list`/`find` have had these filters for phases and an archive only grows over time.
+- [ ] 106. README documentation for items 104-105.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next
