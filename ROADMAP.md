@@ -228,7 +228,7 @@ last command family that never picked it up, plus one more read-only
 command left behind the filters its siblings already have:
 
 - [x] 104. `edit`, `journal edit`, and `habit edit` back up their store before applying any change and record it in the `undo` log, the same safety net every other state-changing command already has -- right now a mistaken `edit` (the wrong title, priority flipped to the wrong value, tags wiped by a typo'd `--tag`) has no way back at all, not via `undo`, not by re-editing, since the old values are gone the moment the new ones are saved.
-- [ ] 105. `archive list` gains `--tag` (repeatable) and `--priority`, matching the filters `list`/`find` already have, plus `--sort {priority,due,created}` -- archived tasks are plain `Task` objects with the same fields, but `archive list` still has no way to narrow or reorder what it shows, even though `list`/`find` have had these filters for phases and an archive only grows over time.
+- [x] 105. `archive list` gains `--tag` (repeatable) and `--priority`, matching the filters `list`/`find` already have, plus `--sort {priority,due,created}` -- archived tasks are plain `Task` objects with the same fields, but `archive list` still has no way to narrow or reorder what it shows, even though `list`/`find` have had these filters for phases and an archive only grows over time.
 - [ ] 106. README documentation for items 104-105.
 
 ---

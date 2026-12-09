@@ -992,9 +992,19 @@ def _save_archived_tasks(data_dir: Path, tasks: list[Task]) -> None:
 
 def cmd_archive_list(store: TaskStore, args: argparse.Namespace) -> int:
     tasks = _load_archived_tasks(store.data_dir)
+    if args.tags:
+        tasks = [t for t in tasks if all(tag in t.tags for tag in args.tags)]
+    if args.priority:
+        tasks = [t for t in tasks if t.priority == args.priority]
     if not tasks:
         print("No archived tasks.")
         return 0
+    if args.sort == "due":
+        tasks.sort(key=lambda t: (t.due is None, t.due or "", t.id))
+    elif args.sort == "created":
+        tasks.sort(key=lambda t: (t.created_at, t.id))
+    else:
+        tasks.sort(key=lambda t: (priority_rank(t.priority), t.id))
     today = _today().isoformat()
     color = should_color()
     for t in tasks:
@@ -1635,8 +1645,31 @@ def build_parser() -> argparse.ArgumentParser:
     p_archive_list = archive_sub.add_parser(
         "list",
         help="List archived tasks",
-        epilog=_examples("onepact archive list"),
+        epilog=_examples(
+            "onepact archive list",
+            "onepact archive list --tag home --priority high",
+            "onepact archive list --sort due",
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_archive_list.add_argument(
+        "--tag",
+        dest="tags",
+        action="append",
+        default=None,
+        help="Filter to tasks with this tag (repeatable; narrows to tasks with all of them)",
+    )
+    p_archive_list.add_argument(
+        "--priority",
+        choices=PRIORITIES,
+        default=None,
+        help="Filter to tasks with this priority",
+    )
+    p_archive_list.add_argument(
+        "--sort",
+        choices=("priority", "due", "created"),
+        default="priority",
+        help="Sort order (default: priority)",
     )
     p_archive_list.set_defaults(func=cmd_archive_list)
 

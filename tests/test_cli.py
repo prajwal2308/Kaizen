@@ -2089,6 +2089,227 @@ def test_archive_list_reads_from_active_backend(capsys, tmp_path, monkeypatch):
     assert "sqlite task" in out
 
 
+def test_archive_list_filters_by_tag(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="work task",
+                tags=["work"],
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="home task",
+                tags=["home"],
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--tag", "work"])
+    out = capsys.readouterr().out
+    assert "work task" in out
+    assert "home task" not in out
+
+
+def test_archive_list_multiple_tags_requires_all_of_them(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="both tags",
+                tags=["work", "urgent"],
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="one tag",
+                tags=["work"],
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--tag", "work", "--tag", "urgent"])
+    out = capsys.readouterr().out
+    assert "both tags" in out
+    assert "one tag" not in out
+
+
+def test_archive_list_filters_by_priority(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="high task",
+                priority="high",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="low task",
+                priority="low",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--priority", "high"])
+    out = capsys.readouterr().out
+    assert "high task" in out
+    assert "low task" not in out
+
+
+def test_archive_list_priority_invalid_choice_errors():
+    with pytest.raises(SystemExit):
+        main(["archive", "list", "--priority", "urgent"])
+
+
+def test_archive_list_sorts_by_priority_by_default(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="archived low",
+                priority="low",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="archived high",
+                priority="high",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list"])
+    out = capsys.readouterr().out
+    assert out.index("archived high") < out.index("archived low")
+
+
+def test_archive_list_sort_due_earliest_first(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="due later",
+                due="2026-01-20",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="due sooner",
+                due="2026-01-10",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--sort", "due"])
+    out = capsys.readouterr().out
+    assert out.index("due sooner") < out.index("due later")
+
+
+def test_archive_list_sort_created_oldest_first(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="created first",
+                created_at="2025-01-01T00:00:00+00:00",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="created second",
+                created_at="2025-06-01T00:00:00+00:00",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--sort", "created"])
+    out = capsys.readouterr().out
+    assert out.index("created first") < out.index("created second")
+
+
+def test_archive_list_sort_invalid_choice_errors():
+    with pytest.raises(SystemExit):
+        main(["archive", "list", "--sort", "urgent"])
+
+
+def test_archive_list_combines_tag_and_priority(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="match",
+                tags=["work"],
+                priority="high",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="wrong priority",
+                tags=["work"],
+                priority="low",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=3,
+                title="wrong tag",
+                tags=["home"],
+                priority="high",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--tag", "work", "--priority", "high"])
+    out = capsys.readouterr().out
+    assert "match" in out
+    assert "wrong priority" not in out
+    assert "wrong tag" not in out
+
+
 def test_archive_run_explicit_subcommand_still_works(monkeypatch, tmp_path):
     monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
     TaskStore(data_dir=tmp_path).save(

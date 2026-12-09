@@ -232,6 +232,8 @@ never overwrite" rule the other `--what` values follow.
 onepact archive
 onepact archive --days 60
 onepact archive list
+onepact archive list --tag home --priority high
+onepact archive list --sort due
 ```
 
 `archive` moves completed, non-recurring tasks out of the active task
@@ -250,10 +252,17 @@ restored to whatever it held immediately before that run.
 
 `archive list` prints every archived task, one line each, in the same
 format the plain `list` already uses -- the only way to see what's in
-`archive.json` without opening it by hand. It's read-only: it never
-touches the active task list or writes anything. (`archive` on its own
-is shorthand for `archive run`, which is what actually moves tasks;
-spelling it out explicitly also works.)
+`archive.json` without opening it by hand. It takes the same `--tag`
+(repeatable, narrows to tasks with all of them), `--priority`, and
+`--sort {priority,due,created}` `list`/`find` already have, so a
+growing archive can still be narrowed and reordered the same way an
+active list can. There's no `--all` (every archived task is already
+done -- that's what qualified it for archiving) or `--overdue`
+(an archived task's due date is historical, and `is_overdue()` already
+excludes done tasks, so it would never match). `archive list` is
+read-only either way: it never touches the active task list or writes
+anything. (`archive` on its own is shorthand for `archive run`, which
+is what actually moves tasks; spelling it out explicitly also works.)
 
 ## Data & backups
 
