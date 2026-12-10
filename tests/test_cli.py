@@ -2310,6 +2310,45 @@ def test_archive_list_combines_tag_and_priority(monkeypatch, capsys, tmp_path):
     assert "wrong tag" not in out
 
 
+def test_archive_list_sort_applies_after_tag_filter(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="work due later",
+                tags=["work"],
+                due="2026-01-20",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="work due sooner",
+                tags=["work"],
+                due="2026-01-05",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=3,
+                title="home due earliest",
+                tags=["home"],
+                due="2026-01-01",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--tag", "work", "--sort", "due"])
+    out = capsys.readouterr().out
+    assert "home due earliest" not in out
+    assert out.index("work due sooner") < out.index("work due later")
+
+
 def test_archive_run_explicit_subcommand_still_works(monkeypatch, tmp_path):
     monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
     TaskStore(data_dir=tmp_path).save(
