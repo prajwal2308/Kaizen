@@ -400,6 +400,8 @@ def cmd_journal_search(store: JournalStore, args: argparse.Namespace) -> int:
     matches = [e for e in entries if query in e.body.lower()]
     if args.tags:
         matches = [e for e in matches if all(tag in e.tags for tag in args.tags)]
+    if args.limit is not None:
+        matches = matches[: args.limit]
     if not matches:
         print("No matching journal entries.")
         return 0
@@ -1833,6 +1835,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=_examples(
             "onepact journal search proposal",
             "onepact journal search proposal --tag work",
+            "onepact journal search proposal --limit 5",
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1843,6 +1846,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=None,
         help="Filter to entries with this tag (repeatable; narrows to entries with all of them)",
+    )
+    p_journal_search.add_argument(
+        "--limit",
+        type=_positive_int,
+        default=None,
+        help="Show at most this many matches",
     )
     p_journal_search.set_defaults(func=cmd_journal_search, store_type="journal")
 

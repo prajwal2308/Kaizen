@@ -373,6 +373,7 @@ onepact journal edit 1 --tag work --tag urgent
 onepact journal edit 1 --task 2
 onepact journal search proposal
 onepact journal search proposal --tag work
+onepact journal search proposal --limit 5
 onepact journal rm 1
 onepact journal rm 1 --yes
 onepact journal rm 1 2 3 --yes
@@ -408,8 +409,10 @@ undo log, so `onepact undo` right after a `journal edit` restores the
 body, tags, and task link together.
 `journal search <text>` does a case-insensitive substring search across entry bodies,
 most recent match first; it also takes the same `--tag <t>` (repeatable,
-narrows to entries with all of them) filter `journal list` has, so a
-body search can be narrowed by tag the same way a plain listing can.
+narrows to entries with all of them) and `--limit N` `journal list` has,
+so a body search can be narrowed by tag and capped the same way a plain
+listing can -- `--limit` applies after `--tag`, so it always caps the
+final, already-filtered result rather than the full match list.
 `journal rm <id>` asks for confirmation before
 deleting; pass `--yes` (or `-y`) to skip the prompt. Like `rm`, it backs
 up `journal.json` first, so `onepact undo` right after a `journal rm`

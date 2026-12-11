@@ -231,6 +231,18 @@ command left behind the filters its siblings already have:
 - [x] 105. `archive list` gains `--tag` (repeatable) and `--priority`, matching the filters `list`/`find` already have, plus `--sort {priority,due,created}` -- archived tasks are plain `Task` objects with the same fields, but `archive list` still has no way to narrow or reorder what it shows, even though `list`/`find` have had these filters for phases and an archive only grows over time.
 - [x] 106. README documentation for items 104-105.
 
+## Phase 16 — The last two listing commands catch up
+
+Every roadmap item through Phase 15 is checked off (item 59 stays blocked
+on the external decision noted there). Reading `cli.py` once more for
+commands that do nearly the same thing but don't yet match surfaced two
+more real gaps -- the last two listing commands that never picked up a
+flag their closest sibling already has:
+
+- [x] 107. `journal search <text>` gains `--limit N`, matching `journal list --limit` -- `journal list` already caps how many entries print at once, but `journal search`, which can just as easily return a long run of matches on a common word, has no equivalent way to cap its own output.
+- [ ] 108. `habit list` gains `--daily`/`--weekly` (mutually exclusive, the same flag definitions `habit add`/`habit edit` already use) to filter to just the habits of one frequency -- `habit list` has had no filter of any kind since it was added, even though every other `add`/`edit` pair in the tool already has a matching `list`/`find` filter for the field it introduces.
+- [ ] 109. README documentation for items 107-108.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next

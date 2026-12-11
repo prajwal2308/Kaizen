@@ -3360,6 +3360,39 @@ def test_journal_search_on_empty_store(capsys):
     assert "No matching journal entries." in out
 
 
+def test_journal_search_respects_limit(capsys):
+    main(["journal", "docs first"])
+    main(["journal", "docs second"])
+    main(["journal", "docs third"])
+    capsys.readouterr()
+
+    main(["journal", "search", "docs", "--limit", "2"])
+    out = capsys.readouterr().out
+    assert "docs third" in out
+    assert "docs second" in out
+    assert "docs first" not in out
+
+
+def test_journal_search_limit_applies_after_tag_filter(capsys):
+    main(["journal", "docs one", "--tag", "work"])
+    main(["journal", "docs two", "--tag", "work"])
+    main(["journal", "docs three", "--tag", "home"])
+    capsys.readouterr()
+
+    main(["journal", "search", "docs", "--tag", "work", "--limit", "1"])
+    out = capsys.readouterr().out
+    assert "docs two" in out
+    assert "docs one" not in out
+    assert "docs three" not in out
+
+
+def test_journal_search_invalid_limit_errors():
+    with pytest.raises(SystemExit):
+        main(["journal", "search", "docs", "--limit", "0"])
+    with pytest.raises(SystemExit):
+        main(["journal", "search", "docs", "--limit", "not-a-number"])
+
+
 def test_journal_add_explicit_keyword_still_works(capsys, tmp_path):
     assert main(["journal", "add", "explicit add keyword"]) == 0
     out = capsys.readouterr().out
