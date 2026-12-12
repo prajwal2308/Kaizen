@@ -616,6 +616,10 @@ def _format_habit_line(h: Habit, today: str, color: bool = False) -> str:
 
 def cmd_habit_list(store: HabitStore, args: argparse.Namespace) -> int:
     habits = store.load()
+    if args.daily:
+        habits = [h for h in habits if h.frequency == "daily"]
+    elif args.weekly:
+        habits = [h for h in habits if h.frequency == "weekly"]
     if not habits:
         print("No habits.")
         return 0
@@ -1939,8 +1943,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_habit_list = habit_sub.add_parser(
         "list",
         help="List habits and their current streaks",
-        epilog=_examples("onepact habit list"),
+        epilog=_examples("onepact habit list", "onepact habit list --daily"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    habit_list_freq = p_habit_list.add_mutually_exclusive_group()
+    habit_list_freq.add_argument(
+        "--daily", action="store_true", help="Show only daily habits"
+    )
+    habit_list_freq.add_argument(
+        "--weekly", action="store_true", help="Show only weekly habits"
     )
     p_habit_list.set_defaults(func=cmd_habit_list, store_type="habit")
 

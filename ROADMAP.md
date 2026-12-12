@@ -240,7 +240,7 @@ more real gaps -- the last two listing commands that never picked up a
 flag their closest sibling already has:
 
 - [x] 107. `journal search <text>` gains `--limit N`, matching `journal list --limit` -- `journal list` already caps how many entries print at once, but `journal search`, which can just as easily return a long run of matches on a common word, has no equivalent way to cap its own output.
-- [ ] 108. `habit list` gains `--daily`/`--weekly` (mutually exclusive, the same flag definitions `habit add`/`habit edit` already use) to filter to just the habits of one frequency -- `habit list` has had no filter of any kind since it was added, even though every other `add`/`edit` pair in the tool already has a matching `list`/`find` filter for the field it introduces.
+- [x] 108. `habit list` gains `--daily`/`--weekly` (mutually exclusive, the same flag definitions `habit add`/`habit edit` already use) to filter to just the habits of one frequency -- `habit list` has had no filter of any kind since it was added, even though every other `add`/`edit` pair in the tool already has a matching `list`/`find` filter for the field it introduces.
 - [ ] 109. README documentation for items 107-108.
 
 ---

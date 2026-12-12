@@ -4036,6 +4036,42 @@ def test_habit_list_shows_name_frequency_and_streak(capsys):
     assert "review inbox [weekly] streak: 0" in out
 
 
+def test_habit_list_filters_by_daily(capsys):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "review inbox", "--weekly"])
+    capsys.readouterr()
+
+    main(["habit", "list", "--daily"])
+    out = capsys.readouterr().out
+    assert "exercise" in out
+    assert "review inbox" not in out
+
+
+def test_habit_list_filters_by_weekly(capsys):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "review inbox", "--weekly"])
+    capsys.readouterr()
+
+    main(["habit", "list", "--weekly"])
+    out = capsys.readouterr().out
+    assert "review inbox" in out
+    assert "exercise" not in out
+
+
+def test_habit_list_filter_with_no_matches(capsys):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "list", "--weekly"]) == 0
+    out = capsys.readouterr().out
+    assert "No habits." in out
+
+
+def test_habit_list_rejects_both_daily_and_weekly():
+    with pytest.raises(SystemExit):
+        main(["habit", "list", "--daily", "--weekly"])
+
+
 def test_habit_list_flags_a_habit_checked_in_today(capsys):
     main(["habit", "add", "exercise", "--daily"])
     main(["habit", "add", "review inbox", "--weekly"])
