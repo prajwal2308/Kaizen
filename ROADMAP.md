@@ -243,6 +243,23 @@ flag their closest sibling already has:
 - [x] 108. `habit list` gains `--daily`/`--weekly` (mutually exclusive, the same flag definitions `habit add`/`habit edit` already use) to filter to just the habits of one frequency -- `habit list` has had no filter of any kind since it was added, even though every other `add`/`edit` pair in the tool already has a matching `list`/`find` filter for the field it introduces.
 - [x] 109. README documentation for items 107-108.
 
+## Phase 17 — Monthly recurrence
+
+Every roadmap item through Phase 16 is checked off (item 59 stays blocked
+on the external decision noted there), and that phase's own closing audit
+found nothing left to fix in the "does sibling command X match sibling
+command Y" vein -- the first time an audit has come up empty since that
+pattern started. Rather than force a weaker version of the same search,
+this phase looks for a different kind of gap: a genuinely common
+real-world need the tool has never covered at all. Recurring tasks and
+habits have only ever supported `daily`/`weekly` since the feature was
+first built; `monthly` -- rent, a monthly review, a subscription renewal
+-- is at least as common and has simply never been added:
+
+- [x] 110. `--repeat` on `add`/`edit` gains `monthly` alongside `daily`/`weekly` -- a monthly task's next occurrence is due one calendar month later (same day of month, clamped to that month's last day if it's shorter -- Jan 31 rolls to Feb 28/29, not March 3), not a fixed 30-day delta, so it lands on the same date each month the way a real monthly bill or review does.
+- [ ] 111. `habit add`/`habit edit` gain `--monthly` alongside `--daily`/`--weekly`, with its own streak grace period (same calendar-month logic as item 110, not a fixed day count) -- a monthly habit currently has nowhere to go but a misleading `--weekly`.
+- [ ] 112. README documentation for items 110-111.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next

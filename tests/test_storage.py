@@ -209,6 +209,46 @@ def test_complete_task_weekly_repeat_creates_next_occurrence_one_week_later():
     assert next_task.due == "2026-01-17"
 
 
+def test_complete_task_monthly_repeat_creates_next_occurrence_one_month_later():
+    tasks = [Task(id=1, title="pay rent", priority="high", repeat="monthly")]
+    result = complete_task(tasks, 1, date(2026, 1, 10))
+    assert result is not None
+    _, next_task = result
+    assert next_task is not None
+    assert next_task.title == "pay rent"
+    assert next_task.priority == "high"
+    assert next_task.repeat == "monthly"
+    assert next_task.due == "2026-02-10"
+    assert len(tasks) == 2
+
+
+def test_complete_task_monthly_repeat_clamps_to_shorter_month():
+    tasks = [Task(id=1, title="month-end review", repeat="monthly")]
+    result = complete_task(tasks, 1, date(2026, 1, 31))
+    assert result is not None
+    _, next_task = result
+    assert next_task is not None
+    assert next_task.due == "2026-02-28"
+
+
+def test_complete_task_monthly_repeat_clamps_to_leap_year_february():
+    tasks = [Task(id=1, title="month-end review", repeat="monthly")]
+    result = complete_task(tasks, 1, date(2028, 1, 31))
+    assert result is not None
+    _, next_task = result
+    assert next_task is not None
+    assert next_task.due == "2028-02-29"
+
+
+def test_complete_task_monthly_repeat_rolls_over_into_next_year():
+    tasks = [Task(id=1, title="year-end review", repeat="monthly")]
+    result = complete_task(tasks, 1, date(2026, 12, 15))
+    assert result is not None
+    _, next_task = result
+    assert next_task is not None
+    assert next_task.due == "2027-01-15"
+
+
 def test_complete_task_next_occurrence_id_is_independent_of_which_tasks_are_done():
     tasks = [
         Task(id=1, title="a", repeat="daily"),

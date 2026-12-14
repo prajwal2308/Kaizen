@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import calendar
 import json
 import os
 from dataclasses import asdict, dataclass, field
@@ -28,7 +29,7 @@ PRIORITIES = ("low", "med", "high")
 DEFAULT_PRIORITY = "med"
 _PRIORITY_RANK = {p: i for i, p in enumerate(PRIORITIES)}
 
-REPEATS = ("daily", "weekly")
+REPEATS = ("daily", "weekly", "monthly")
 
 
 def priority_rank(priority: str) -> int:
@@ -85,14 +86,32 @@ def is_due_today(task: Task, today: str) -> bool:
 _REPEAT_DELTA = {"daily": timedelta(days=1), "weekly": timedelta(days=7)}
 
 
+def _add_one_month(d: date) -> date:
+    """Adds one calendar month to `d`, landing on the same day of the next
+    month -- not a fixed 30-day delta, so a task due the 1st stays due on
+    the 1st every month. Clamped to the new month's last day when `d.day`
+    doesn't exist there (Jan 31 -> Feb 28, or Feb 29 in a leap year).
+    """
+    year, month = (d.year + 1, 1) if d.month == 12 else (d.year, d.month + 1)
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, min(d.day, last_day))
+
+
+def _next_repeat_due(today: date, repeat: str) -> date:
+    if repeat == "monthly":
+        return _add_one_month(today)
+    return today + _REPEAT_DELTA[repeat]
+
+
 def complete_task(tasks: list[Task], task_id: int, today: date) -> tuple[Task, Task | None] | None:
     """Marks the task with this id done (setting `done_at` to the current
     moment) and, if it's recurring, appends the next occurrence to
     `tasks` in place -- same title, priority, tags, and repeat setting,
-    due one day (`daily`) or one week (`weekly`) from `today`. Returns
-    `(completed_task, next_occurrence_or_None)`, or `None` if no task
-    with this id exists. Shared by `cmd_done` and the interactive task
-    panel in `onepact ui` so this isn't duplicated in two places.
+    due one day (`daily`), one week (`weekly`), or one calendar month
+    (`monthly`) from `today`. Returns `(completed_task,
+    next_occurrence_or_None)`, or `None` if no task with this id exists.
+    Shared by `cmd_done` and the interactive task panel in `onepact ui`
+    so this isn't duplicated in two places.
     """
     for t in tasks:
         if t.id == task_id:
@@ -100,7 +119,7 @@ def complete_task(tasks: list[Task], task_id: int, today: date) -> tuple[Task, T
             t.done_at = datetime.now(timezone.utc).isoformat()
             next_task = None
             if t.repeat:
-                next_due = (today + _REPEAT_DELTA[t.repeat]).isoformat()
+                next_due = _next_repeat_due(today, t.repeat).isoformat()
                 next_task = Task(
                     id=max((x.id for x in tasks), default=0) + 1,
                     title=t.title,

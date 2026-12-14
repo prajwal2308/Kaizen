@@ -43,7 +43,7 @@ CREATE TABLE tasks (
     priority   TEXT    NOT NULL DEFAULT 'med'
                        CHECK (priority IN ('low', 'med', 'high')),
     due        TEXT,                            -- "YYYY-MM-DD"; NULL if unset
-    repeat     TEXT    CHECK (repeat IS NULL OR repeat IN ('daily', 'weekly'))
+    repeat     TEXT    CHECK (repeat IS NULL OR repeat IN ('daily', 'weekly', 'monthly'))
 );
 
 CREATE INDEX idx_tasks_done     ON tasks (done);
