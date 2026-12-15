@@ -257,7 +257,7 @@ first built; `monthly` -- rent, a monthly review, a subscription renewal
 -- is at least as common and has simply never been added:
 
 - [x] 110. `--repeat` on `add`/`edit` gains `monthly` alongside `daily`/`weekly` -- a monthly task's next occurrence is due one calendar month later (same day of month, clamped to that month's last day if it's shorter -- Jan 31 rolls to Feb 28/29, not March 3), not a fixed 30-day delta, so it lands on the same date each month the way a real monthly bill or review does.
-- [ ] 111. `habit add`/`habit edit` gain `--monthly` alongside `--daily`/`--weekly`, with its own streak grace period (same calendar-month logic as item 110, not a fixed day count) -- a monthly habit currently has nowhere to go but a misleading `--weekly`.
+- [x] 111. `habit add`/`habit edit` gain `--monthly` alongside `--daily`/`--weekly`, with its own streak grace period (same calendar-month logic as item 110, not a fixed day count) -- a monthly habit currently has nowhere to go but a misleading `--weekly`.
 - [ ] 112. README documentation for items 110-111.
 
 ---

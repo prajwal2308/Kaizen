@@ -520,7 +520,7 @@ def cmd_habit_add(store: HabitStore, args: argparse.Namespace) -> int:
     if any(h.name == args.name for h in habits):
         print(f"Habit {args.name!r} already exists", file=sys.stderr)
         return 1
-    frequency = "daily" if args.daily else "weekly"
+    frequency = "daily" if args.daily else "monthly" if args.monthly else "weekly"
     habit = Habit(name=args.name, frequency=frequency)
     habits.append(habit)
     store.save(habits)
@@ -529,8 +529,8 @@ def cmd_habit_add(store: HabitStore, args: argparse.Namespace) -> int:
 
 
 def cmd_habit_edit(store: HabitStore, args: argparse.Namespace) -> int:
-    if args.new_name is None and not args.daily and not args.weekly:
-        print("Nothing to edit: pass a new name or --daily/--weekly.", file=sys.stderr)
+    if args.new_name is None and not args.daily and not args.weekly and not args.monthly:
+        print("Nothing to edit: pass a new name or --daily/--weekly/--monthly.", file=sys.stderr)
         return 1
     habits = store.load()
     habit = next((h for h in habits if h.name == args.name), None)
@@ -548,10 +548,12 @@ def cmd_habit_edit(store: HabitStore, args: argparse.Namespace) -> int:
         habit.frequency = "daily"
     elif args.weekly:
         habit.frequency = "weekly"
+    elif args.monthly:
+        habit.frequency = "monthly"
     store.save(habits)
     if args.new_name is not None:
         print(f"Renamed habit {args.name!r} to {args.new_name!r}")
-    if args.daily or args.weekly:
+    if args.daily or args.weekly or args.monthly:
         print(f"Changed {habit.name!r} to check in {habit.frequency}")
     if backup_path is not None:
         print(f"Backed up previous data to {backup_path}")
@@ -620,6 +622,8 @@ def cmd_habit_list(store: HabitStore, args: argparse.Namespace) -> int:
         habits = [h for h in habits if h.frequency == "daily"]
     elif args.weekly:
         habits = [h for h in habits if h.frequency == "weekly"]
+    elif args.monthly:
+        habits = [h for h in habits if h.frequency == "monthly"]
     if not habits:
         print("No habits.")
         return 0
@@ -1893,6 +1897,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=_examples(
             'onepact habit add "exercise" --daily',
             'onepact habit add "review inbox" --weekly',
+            'onepact habit add "pay rent" --monthly',
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1904,6 +1909,9 @@ def build_parser() -> argparse.ArgumentParser:
     habit_freq.add_argument(
         "--weekly", action="store_true", help="Check in on this habit weekly"
     )
+    habit_freq.add_argument(
+        "--monthly", action="store_true", help="Check in on this habit monthly"
+    )
     p_habit_add.set_defaults(func=cmd_habit_add, store_type="habit")
 
     p_habit_edit = habit_sub.add_parser(
@@ -1912,6 +1920,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=_examples(
             'onepact habit edit "exercise" "workout"',
             'onepact habit edit "exercise" --weekly',
+            'onepact habit edit "exercise" --monthly',
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1925,6 +1934,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     habit_edit_freq.add_argument(
         "--weekly", action="store_true", help="Change this habit to check in weekly"
+    )
+    habit_edit_freq.add_argument(
+        "--monthly", action="store_true", help="Change this habit to check in monthly"
     )
     p_habit_edit.set_defaults(func=cmd_habit_edit, store_type="habit")
 
@@ -1952,6 +1964,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     habit_list_freq.add_argument(
         "--weekly", action="store_true", help="Show only weekly habits"
+    )
+    habit_list_freq.add_argument(
+        "--monthly", action="store_true", help="Show only monthly habits"
     )
     p_habit_list.set_defaults(func=cmd_habit_list, store_type="habit")
 

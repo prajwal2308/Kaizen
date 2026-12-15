@@ -226,6 +226,20 @@ class Habit:
 _STREAK_GRACE_DAYS = {"daily": 1, "weekly": 7}
 
 
+def _within_grace_period(today: date, last_checked: date, frequency: str) -> bool:
+    """Whether a check-in on `today` continues the streak rather than
+    breaking it, given the habit was last checked in on `last_checked`.
+    `monthly` uses the same calendar-month arithmetic as a monthly
+    task's next occurrence (`_add_one_month`) -- the grace period is
+    "within one calendar month of the last check-in", not a fixed day
+    count, so a 28-day gap into a short February isn't treated the same
+    as a 31-day gap into a long month.
+    """
+    if frequency == "monthly":
+        return today <= _add_one_month(last_checked)
+    return (today - last_checked).days <= _STREAK_GRACE_DAYS[frequency]
+
+
 def check_in_habit(habit: Habit, today: date) -> str:
     """Marks `habit` checked in for `today`, mutating it in place.
     Continues the streak if the gap since `last_checked` is within the
@@ -242,8 +256,8 @@ def check_in_habit(habit: Habit, today: date) -> str:
         return "already"
     missed = False
     if habit.last_checked is not None:
-        gap_days = (today - date.fromisoformat(habit.last_checked)).days
-        if gap_days > _STREAK_GRACE_DAYS[habit.frequency]:
+        last_checked_date = date.fromisoformat(habit.last_checked)
+        if not _within_grace_period(today, last_checked_date, habit.frequency):
             habit.streak = 0
             missed = True
     habit.streak += 1
