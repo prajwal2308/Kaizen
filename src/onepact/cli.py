@@ -1382,7 +1382,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--repeat",
         choices=REPEATS,
         default=None,
-        help="Make this task recur daily, weekly, or monthly",
+        help="Make this task recur daily, weekly, monthly, or yearly",
     )
     p_add.set_defaults(func=cmd_add)
 
@@ -1573,7 +1573,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--repeat",
         choices=REPEATS,
         default=None,
-        help="New repeat setting (daily, weekly, or monthly)",
+        help="New repeat setting (daily, weekly, monthly, or yearly)",
     )
     p_edit.set_defaults(func=cmd_edit)
 

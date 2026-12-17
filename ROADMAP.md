@@ -260,6 +260,19 @@ first built; `monthly` -- rent, a monthly review, a subscription renewal
 - [x] 111. `habit add`/`habit edit` gain `--monthly` alongside `--daily`/`--weekly`, with its own streak grace period (same calendar-month logic as item 110, not a fixed day count) -- a monthly habit currently has nowhere to go but a misleading `--weekly`.
 - [x] 112. README documentation for items 110-111.
 
+## Phase 18 — Yearly recurrence
+
+Every roadmap item through Phase 17 is checked off (item 59 stays blocked
+on the external decision noted there). Phase 17 added real calendar-month
+arithmetic for `monthly` recurrence; `yearly` -- an anniversary, an annual
+subscription renewal, a yearly review -- is the next most common
+recurrence interval the tool still has no way to express, and the same
+calendar-arithmetic approach extends to it almost for free:
+
+- [x] 113. `--repeat` on `add`/`edit` gains `yearly` alongside `daily`/`weekly`/`monthly` -- a yearly task's next occurrence is due one calendar year later (same month and day, with Feb 29 rolling to Feb 28 in a non-leap year), via a new `_add_one_year()` helper alongside item 110's `_add_one_month()`. Update the SQLite `CHECK` constraint (`sqlite_storage.py` and its mirrored copy in `SCHEMA.md`) for the new value in this same item, not as an afterthought -- item 110 only caught that exact miss by testing against the real default backend by hand, not from the test suite.
+- [ ] 114. `habit add`/`habit edit`/`habit list` gain `--yearly` alongside `--daily`/`--weekly`/`--monthly`, with its own streak grace period reusing item 113's `_add_one_year()` -- a yearly habit currently has nowhere to go but a misleading `--monthly`, which would count anything short of 12 strict 30-day months as on time when a full year apart is what it should mean.
+- [ ] 115. README documentation for items 113-114.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next

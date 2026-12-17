@@ -29,7 +29,7 @@ PRIORITIES = ("low", "med", "high")
 DEFAULT_PRIORITY = "med"
 _PRIORITY_RANK = {p: i for i, p in enumerate(PRIORITIES)}
 
-REPEATS = ("daily", "weekly", "monthly")
+REPEATS = ("daily", "weekly", "monthly", "yearly")
 
 
 def priority_rank(priority: str) -> int:
@@ -97,9 +97,22 @@ def _add_one_month(d: date) -> date:
     return date(year, month, min(d.day, last_day))
 
 
+def _add_one_year(d: date) -> date:
+    """Adds one calendar year to `d`, landing on the same month and day
+    next year. The only day that doesn't exist in every year is Feb 29,
+    which rolls to Feb 28 when the next year isn't a leap year.
+    """
+    year = d.year + 1
+    if d.month == 2 and d.day == 29 and not calendar.isleap(year):
+        return date(year, 2, 28)
+    return date(year, d.month, d.day)
+
+
 def _next_repeat_due(today: date, repeat: str) -> date:
     if repeat == "monthly":
         return _add_one_month(today)
+    if repeat == "yearly":
+        return _add_one_year(today)
     return today + _REPEAT_DELTA[repeat]
 
 
@@ -107,11 +120,11 @@ def complete_task(tasks: list[Task], task_id: int, today: date) -> tuple[Task, T
     """Marks the task with this id done (setting `done_at` to the current
     moment) and, if it's recurring, appends the next occurrence to
     `tasks` in place -- same title, priority, tags, and repeat setting,
-    due one day (`daily`), one week (`weekly`), or one calendar month
-    (`monthly`) from `today`. Returns `(completed_task,
-    next_occurrence_or_None)`, or `None` if no task with this id exists.
-    Shared by `cmd_done` and the interactive task panel in `onepact ui`
-    so this isn't duplicated in two places.
+    due one day (`daily`), one week (`weekly`), one calendar month
+    (`monthly`), or one calendar year (`yearly`) from `today`. Returns
+    `(completed_task, next_occurrence_or_None)`, or `None` if no task
+    with this id exists. Shared by `cmd_done` and the interactive task
+    panel in `onepact ui` so this isn't duplicated in two places.
     """
     for t in tasks:
         if t.id == task_id:

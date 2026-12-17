@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     done_at    TEXT,
     priority   TEXT    NOT NULL DEFAULT 'med' CHECK (priority IN ('low', 'med', 'high')),
     due        TEXT,
-    repeat     TEXT CHECK (repeat IS NULL OR repeat IN ('daily', 'weekly', 'monthly'))
+    repeat     TEXT CHECK (repeat IS NULL OR repeat IN ('daily', 'weekly', 'monthly', 'yearly'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_tasks_done ON tasks (done);

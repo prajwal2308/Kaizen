@@ -33,6 +33,7 @@ onepact add "call the dentist" --due tomorrow
 onepact add "mow the lawn" --tag home --tag chores --priority high
 onepact add "take out the trash" --repeat weekly
 onepact add "pay rent" --repeat monthly --due 2026-09-01
+onepact add "renew passport" --repeat yearly --due 2026-09-01
 onepact list
 onepact list --tag home
 onepact list --tag home --tag urgent
@@ -117,15 +118,19 @@ before applying the change and records it in the undo log, so
 `onepact undo` right after an `edit` restores every field it just
 changed — not just one of them.
 
-`--repeat {daily,weekly,monthly}` on `add` marks a task as recurring, shown
-as `[repeat: daily]`/`[repeat: weekly]`/`[repeat: monthly]` in `list` and
-`find`, and as a `Repeat:` line in `show`. Running `done` on a recurring
-task marks it done as usual and creates the next occurrence — same
-title, priority, tags, and repeat setting — due one day (`daily`), one
-week (`weekly`), or one calendar month (`monthly`) from today.
-`monthly` lands on the same day of the month each time, not a fixed
-30-day delta — due the 31st rolls to the 28th (or 29th in a leap year)
-in a shorter February, rather than spilling into March.
+`--repeat {daily,weekly,monthly,yearly}` on `add` marks a task as
+recurring, shown as `[repeat: daily]`/`[repeat: weekly]`/
+`[repeat: monthly]`/`[repeat: yearly]` in `list` and `find`, and as a
+`Repeat:` line in `show`. Running `done` on a recurring task marks it
+done as usual and creates the next occurrence — same title, priority,
+tags, and repeat setting — due one day (`daily`), one week (`weekly`),
+one calendar month (`monthly`), or one calendar year (`yearly`) from
+today. `monthly` lands on the same day of the month each time, not a
+fixed 30-day delta — due the 31st rolls to the 28th (or 29th in a leap
+year) in a shorter February, rather than spilling into March. `yearly`
+lands on the same month and day each time; the one date that doesn't
+exist every year, Feb 29, rolls to Feb 28 when the next year isn't a
+leap year.
 
 `done` takes more than one id at a time (`done 2 3 4`), marking each
 one done and reporting it on its own line — a recurring task among

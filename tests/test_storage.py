@@ -249,6 +249,37 @@ def test_complete_task_monthly_repeat_rolls_over_into_next_year():
     assert next_task.due == "2027-01-15"
 
 
+def test_complete_task_yearly_repeat_creates_next_occurrence_one_year_later():
+    tasks = [Task(id=1, title="renew passport", priority="high", repeat="yearly")]
+    result = complete_task(tasks, 1, date(2026, 3, 15))
+    assert result is not None
+    _, next_task = result
+    assert next_task is not None
+    assert next_task.title == "renew passport"
+    assert next_task.priority == "high"
+    assert next_task.repeat == "yearly"
+    assert next_task.due == "2027-03-15"
+    assert len(tasks) == 2
+
+
+def test_complete_task_yearly_repeat_clamps_leap_day_to_feb_28():
+    tasks = [Task(id=1, title="leap day task", repeat="yearly")]
+    result = complete_task(tasks, 1, date(2028, 2, 29))
+    assert result is not None
+    _, next_task = result
+    assert next_task is not None
+    assert next_task.due == "2029-02-28"
+
+
+def test_complete_task_yearly_repeat_new_years_eve_stays_new_years_eve():
+    tasks = [Task(id=1, title="year-end review", repeat="yearly")]
+    result = complete_task(tasks, 1, date(2026, 12, 31))
+    assert result is not None
+    _, next_task = result
+    assert next_task is not None
+    assert next_task.due == "2027-12-31"
+
+
 def test_complete_task_next_occurrence_id_is_independent_of_which_tasks_are_done():
     tasks = [
         Task(id=1, title="a", repeat="daily"),

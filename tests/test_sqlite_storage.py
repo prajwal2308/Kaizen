@@ -62,6 +62,15 @@ def test_round_trip_preserves_monthly_repeat(tmp_path):
     assert loaded.repeat == "monthly"
 
 
+def test_round_trip_preserves_yearly_repeat(tmp_path):
+    store = SqliteTaskStore(data_dir=tmp_path)
+    task = Task(id=1, title="renew passport", repeat="yearly")
+    store.save([task])
+
+    (loaded,) = store.load()
+    assert loaded.repeat == "yearly"
+
+
 def test_round_trip_preserves_done_task(tmp_path):
     store = SqliteTaskStore(data_dir=tmp_path)
     task = Task(

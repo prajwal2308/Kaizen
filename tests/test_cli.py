@@ -192,6 +192,31 @@ def test_done_monthly_recurring_clamps_to_shorter_month(monkeypatch, tmp_path):
     assert tasks[1].due == "2026-02-28"
 
 
+def test_done_yearly_recurring_creates_next_occurrence(capsys, monkeypatch, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 3, 15))
+    main(["add", "renew passport", "--repeat", "yearly"])
+    capsys.readouterr()
+
+    assert main(["done", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "(next yearly occurrence)" in out
+
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert len(tasks) == 2
+    assert tasks[1].due == "2027-03-15"
+    assert tasks[1].repeat == "yearly"
+
+
+def test_done_yearly_recurring_clamps_leap_day(monkeypatch, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2028, 2, 29))
+    main(["add", "leap day task", "--repeat", "yearly"])
+
+    assert main(["done", "1"]) == 0
+
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert tasks[1].due == "2029-02-28"
+
+
 def test_done_recurring_preserves_tags(tmp_path):
     main(["add", "standup", "--repeat", "daily", "--tag", "work", "--tag", "team"])
 
@@ -1512,7 +1537,7 @@ def test_show_displays_repeat(capsys):
 
 def test_add_invalid_repeat_choice_errors():
     with pytest.raises(SystemExit):
-        main(["add", "bad repeat", "--repeat", "yearly"])
+        main(["add", "bad repeat", "--repeat", "biweekly"])
 
 
 def test_show_done_task_includes_completed_at(capsys):
@@ -1716,7 +1741,7 @@ def test_edit_repeat(capsys):
 def test_edit_rejects_invalid_repeat():
     main(["add", "take out the trash"])
     with pytest.raises(SystemExit):
-        main(["edit", "1", "--repeat", "yearly"])
+        main(["edit", "1", "--repeat", "biweekly"])
 
 
 def test_edit_with_no_title_and_no_flags_errors(capsys):
