@@ -364,6 +364,42 @@ def test_check_in_habit_monthly_grace_period_missed_just_past_shorter_month():
     assert habit.streak == 1
 
 
+def test_check_in_habit_yearly_continues_streak_within_grace_period():
+    habit = Habit(
+        name="renew passport", frequency="yearly", streak=2, last_checked="2026-03-15"
+    )
+    status = check_in_habit(habit, date(2027, 3, 15))
+    assert status == "ok"
+    assert habit.streak == 3
+
+
+def test_check_in_habit_yearly_resets_streak_after_missed_checkin():
+    habit = Habit(
+        name="renew passport", frequency="yearly", streak=2, last_checked="2026-03-15"
+    )
+    status = check_in_habit(habit, date(2027, 3, 16))
+    assert status == "missed"
+    assert habit.streak == 1
+
+
+def test_check_in_habit_yearly_grace_period_clamps_leap_day():
+    habit = Habit(
+        name="leap day habit", frequency="yearly", streak=2, last_checked="2028-02-29"
+    )
+    status = check_in_habit(habit, date(2029, 2, 28))
+    assert status == "ok"
+    assert habit.streak == 3
+
+
+def test_check_in_habit_yearly_grace_period_missed_just_past_leap_day_clamp():
+    habit = Habit(
+        name="leap day habit", frequency="yearly", streak=2, last_checked="2028-02-29"
+    )
+    status = check_in_habit(habit, date(2029, 3, 1))
+    assert status == "missed"
+    assert habit.streak == 1
+
+
 def test_entry_has_created_at_timestamp():
     entry = Entry(id=1, body="wrote some tests today")
     assert entry.created_at

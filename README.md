@@ -445,6 +445,7 @@ Entries are stored as JSON in `~/.onepact/journal.json`, separate from
 onepact habit add "exercise" --daily
 onepact habit add "review inbox" --weekly
 onepact habit add "pay rent" --monthly
+onepact habit add "renew passport" --yearly
 onepact habit check "exercise"
 onepact habit check "exercise" "reading"
 onepact habit edit "exercise" "workout"
@@ -456,22 +457,24 @@ onepact habit rm "exercise" "reading"
 ```
 
 `habit add <name>` creates a new habit to track, with exactly one of
-`--daily`/`--weekly`/`--monthly` saying how often you intend to check
-in on it. A name can only be added once; adding it again errors out
-rather than creating a second habit with the same name, since name is
-how every habit command refers to one.
+`--daily`/`--weekly`/`--monthly`/`--yearly` saying how often you
+intend to check in on it. A name can only be added once; adding it
+again errors out rather than creating a second habit with the same
+name, since name is how every habit command refers to one.
 
 `habit check <name> [<name> ...]` marks today's occurrence of one or
 more habits done, increasing each one's streak by one; checking the
 same habit again later the same day doesn't count it twice (reported
 as "already checked in today" rather than an error). If too much time
 has passed since the last check-in — more than a day for a `--daily`
-habit, more than a week for `--weekly`, or more than a calendar month
-for `--monthly` (the same month-length-aware arithmetic a `--repeat
-monthly` task's next occurrence uses, not a fixed day count — a late
-check-in into a short February isn't judged the same as one into a
-longer month) — the streak resets to 1 instead of continuing, since
-the streak was already broken. Each name
+habit, more than a week for `--weekly`, more than a calendar month for
+`--monthly`, or more than a calendar year for `--yearly` (the same
+calendar-aware arithmetic a `--repeat monthly`/`--repeat yearly` task's
+next occurrence uses, not a fixed day count — a late check-in into a
+short February isn't judged the same as one into a longer month, and a
+year apart is judged by the calendar rather than a day count that
+would vary with leap years) — the streak resets to 1 instead of
+continuing, since the streak was already broken. Each name
 is reported on its own line, and an unknown name doesn't stop the rest
 from being checked in (exit code `1` if any name was unknown, but
 every name that did exist is still checked in either way). Like `done`,
@@ -484,9 +487,9 @@ a `check` — single name or several — restores every streak and
 `habit edit <name> [<new-name>]` renames a habit, keeping its frequency
 and streak exactly as they were -- only the name changes. Renaming to
 a name another habit already has errors out instead of merging them.
-`new-name` is optional, and so is `--daily`/`--weekly`/`--monthly`
-(mutually exclusive, same as on `habit add`) to change the habit's
-frequency without renaming it; pass both to rename and change
+`new-name` is optional, and so is `--daily`/`--weekly`/`--monthly`/
+`--yearly` (mutually exclusive, same as on `habit add`) to change the
+habit's frequency without renaming it; pass both to rename and change
 frequency in one call. Either way the streak and check-in history
 carry over untouched.
 Calling `habit edit <name>` with no new name and no frequency flag is
@@ -497,9 +500,9 @@ records it in the undo log, so `onepact undo` right after a
 
 `habit list` shows every habit's name, frequency, and current streak,
 flagging whichever ones you've already checked in on today. Add
-`--daily`, `--weekly`, or `--monthly` (mutually exclusive, same flags
-`habit add`/`habit edit` already use) to show only the habits of one
-frequency; "No habits." prints either way if nothing matches, whether that's
+`--daily`, `--weekly`, `--monthly`, or `--yearly` (mutually exclusive,
+same flags `habit add`/`habit edit` already use) to show only the
+habits of one frequency; "No habits." prints either way if nothing matches, whether that's
 because the filter excluded everything or because there are no habits
 at all.
 

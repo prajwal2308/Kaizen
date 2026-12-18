@@ -3649,6 +3649,15 @@ def test_habit_add_monthly(capsys, tmp_path):
     assert habits[0].frequency == "monthly"
 
 
+def test_habit_add_yearly(capsys, tmp_path):
+    assert main(["habit", "add", "renew passport", "--yearly"]) == 0
+    out = capsys.readouterr().out
+    assert "Added habit 'renew passport' (yearly)" in out
+
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert habits[0].frequency == "yearly"
+
+
 def test_habit_add_rejects_duplicate_name(capsys, tmp_path):
     main(["habit", "add", "exercise", "--daily"])
     capsys.readouterr()
@@ -3672,6 +3681,8 @@ def test_habit_add_rejects_both_frequency_flags():
         main(["habit", "add", "exercise", "--daily", "--weekly"])
     with pytest.raises(SystemExit):
         main(["habit", "add", "exercise", "--weekly", "--monthly"])
+    with pytest.raises(SystemExit):
+        main(["habit", "add", "exercise", "--monthly", "--yearly"])
 
 
 def test_habit_add_is_independent_of_tasks_and_journal(tmp_path):
@@ -3784,6 +3795,18 @@ def test_habit_edit_changes_frequency_to_monthly(capsys, tmp_path):
     assert habits[0].frequency == "monthly"
 
 
+def test_habit_edit_changes_frequency_to_yearly(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "edit", "exercise", "--yearly"]) == 0
+    out = capsys.readouterr().out
+    assert "Changed 'exercise' to check in yearly" in out
+
+    habits = HabitStore(data_dir=tmp_path).load()
+    assert habits[0].frequency == "yearly"
+
+
 def test_habit_edit_renames_and_changes_frequency_together(capsys, tmp_path):
     main(["habit", "add", "exercise", "--daily"])
     capsys.readouterr()
@@ -3813,6 +3836,8 @@ def test_habit_edit_rejects_both_daily_and_weekly():
         main(["habit", "edit", "exercise", "--daily", "--weekly"])
     with pytest.raises(SystemExit):
         main(["habit", "edit", "exercise", "--weekly", "--monthly"])
+    with pytest.raises(SystemExit):
+        main(["habit", "edit", "exercise", "--monthly", "--yearly"])
 
 
 def test_habit_edit_backs_up_data_before_changing(capsys, tmp_path):
@@ -4141,6 +4166,17 @@ def test_habit_list_filters_by_monthly(capsys):
     main(["habit", "list", "--monthly"])
     out = capsys.readouterr().out
     assert "pay rent" in out
+    assert "exercise" not in out
+
+
+def test_habit_list_filters_by_yearly(capsys):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "renew passport", "--yearly"])
+    capsys.readouterr()
+
+    main(["habit", "list", "--yearly"])
+    out = capsys.readouterr().out
+    assert "renew passport" in out
     assert "exercise" not in out
 
 

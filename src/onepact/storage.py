@@ -242,14 +242,18 @@ _STREAK_GRACE_DAYS = {"daily": 1, "weekly": 7}
 def _within_grace_period(today: date, last_checked: date, frequency: str) -> bool:
     """Whether a check-in on `today` continues the streak rather than
     breaking it, given the habit was last checked in on `last_checked`.
-    `monthly` uses the same calendar-month arithmetic as a monthly
-    task's next occurrence (`_add_one_month`) -- the grace period is
-    "within one calendar month of the last check-in", not a fixed day
-    count, so a 28-day gap into a short February isn't treated the same
-    as a 31-day gap into a long month.
+    `monthly`/`yearly` use the same calendar arithmetic as a recurring
+    task's next occurrence (`_add_one_month`/`_add_one_year`) -- the
+    grace period is "within one calendar month/year of the last
+    check-in", not a fixed day count, so a 28-day gap into a short
+    February isn't treated the same as a 31-day gap into a long month,
+    and a year apart is judged by the calendar, not by a count of days
+    that would vary with leap years.
     """
     if frequency == "monthly":
         return today <= _add_one_month(last_checked)
+    if frequency == "yearly":
+        return today <= _add_one_year(last_checked)
     return (today - last_checked).days <= _STREAK_GRACE_DAYS[frequency]
 
 
