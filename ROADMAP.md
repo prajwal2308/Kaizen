@@ -271,7 +271,7 @@ calendar-arithmetic approach extends to it almost for free:
 
 - [x] 113. `--repeat` on `add`/`edit` gains `yearly` alongside `daily`/`weekly`/`monthly` -- a yearly task's next occurrence is due one calendar year later (same month and day, with Feb 29 rolling to Feb 28 in a non-leap year), via a new `_add_one_year()` helper alongside item 110's `_add_one_month()`. Update the SQLite `CHECK` constraint (`sqlite_storage.py` and its mirrored copy in `SCHEMA.md`) for the new value in this same item, not as an afterthought -- item 110 only caught that exact miss by testing against the real default backend by hand, not from the test suite.
 - [x] 114. `habit add`/`habit edit`/`habit list` gain `--yearly` alongside `--daily`/`--weekly`/`--monthly`, with its own streak grace period reusing item 113's `_add_one_year()` -- a yearly habit currently has nowhere to go but a misleading `--monthly`, which would count anything short of 12 strict 30-day months as on time when a full year apart is what it should mean.
-- [ ] 115. README documentation for items 113-114.
+- [x] 115. README documentation for items 113-114.
 
 ---
 
