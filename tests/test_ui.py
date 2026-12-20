@@ -127,7 +127,13 @@ def test_habit_lines_empty():
 def test_habit_lines_shows_streak():
     habits = [Habit(name="exercise", frequency="daily", streak=5)]
     lines = ui.habit_lines(habits, "2026-01-10")
-    assert lines == ["exercise [daily] streak:5"]
+    assert lines == ["exercise [daily] streak:5 (best:0)"]
+
+
+def test_habit_lines_shows_best_streak():
+    habits = [Habit(name="exercise", frequency="daily", streak=2, best_streak=9)]
+    lines = ui.habit_lines(habits, "2026-01-10")
+    assert lines == ["exercise [daily] streak:2 (best:9)"]
 
 
 def test_habit_lines_flags_checked_in_today():
@@ -135,7 +141,7 @@ def test_habit_lines_flags_checked_in_today():
         Habit(name="exercise", frequency="daily", streak=5, last_checked="2026-01-10")
     ]
     lines = ui.habit_lines(habits, "2026-01-10")
-    assert lines == ["exercise [daily] streak:5 (checked in today)"]
+    assert lines == ["exercise [daily] streak:5 (best:0) (checked in today)"]
 
 
 def test_habit_lines_does_not_flag_when_not_checked_today():
@@ -143,7 +149,7 @@ def test_habit_lines_does_not_flag_when_not_checked_today():
         Habit(name="exercise", frequency="daily", streak=5, last_checked="2026-01-09")
     ]
     lines = ui.habit_lines(habits, "2026-01-10")
-    assert lines == ["exercise [daily] streak:5"]
+    assert lines == ["exercise [daily] streak:5 (best:0)"]
 
 
 def test_check_in_selected_habit_checks_in_the_habit_at_that_index():

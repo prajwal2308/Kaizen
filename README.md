@@ -222,7 +222,8 @@ a fresh backend) if you want an exact restore, including ids.
 picks what to back up — it defaults to `tasks`, so every command above
 keeps working unchanged. `--what journal` covers `journal.json` (CSV
 header `id,body,created_at,task_id,tags`); `--what habits` covers
-`habits.json` (CSV header `name,frequency,streak,created_at,last_checked`).
+`habits.json` (CSV header
+`name,frequency,streak,best_streak,created_at,last_checked`).
 Journal entries behave like tasks on import — each gets a fresh `id`, so
 nothing is ever overwritten. Habits are identified by name, not an id, so
 importing a habit whose name you already have skips it (reported on
@@ -474,7 +475,12 @@ next occurrence uses, not a fixed day count — a late check-in into a
 short February isn't judged the same as one into a longer month, and a
 year apart is judged by the calendar rather than a day count that
 would vary with leap years) — the streak resets to 1 instead of
-continuing, since the streak was already broken. Each name
+continuing, since the streak was already broken. A habit also tracks
+its *best* streak — the highest it's ever reached — separately from
+the current one; a missed check-in resets the current streak but never
+lowers the best, so a slip doesn't erase the memory of the longest run.
+`habit check`'s own confirmation line shows both, e.g. "streak is now
+3 (best: 12)". Each name
 is reported on its own line, and an unknown name doesn't stop the rest
 from being checked in (exit code `1` if any name was unknown, but
 every name that did exist is still checked in either way). Like `done`,
@@ -498,8 +504,9 @@ change. Like `edit`, it backs up `habits.json` before saving and
 records it in the undo log, so `onepact undo` right after a
 `habit edit` restores the name and frequency it just changed.
 
-`habit list` shows every habit's name, frequency, and current streak,
-flagging whichever ones you've already checked in on today. Add
+`habit list` shows every habit's name, frequency, current streak, and
+best streak, flagging whichever ones you've already checked in on
+today. Add
 `--daily`, `--weekly`, `--monthly`, or `--yearly` (mutually exclusive,
 same flags `habit add`/`habit edit` already use) to show only the
 habits of one frequency; "No habits." prints either way if nothing matches, whether that's
@@ -527,8 +534,8 @@ onepact review --since yesterday
 
 One view for the start of your day: your overdue, unfinished tasks,
 then separately, the tasks due today but not yet overdue (both sorted
-the same way `list` sorts them), every habit with its current streak
-and whether you've checked in on it today, and your single most recent
+the same way `list` sorts them), every habit with its current and best
+streak and whether you've checked in on it today, and your single most recent
 journal entry. Each section prints its own message when it has nothing
 to show, so `review` always has the same shape whether you're just
 getting started or have months of data.
@@ -568,8 +575,8 @@ onepact ui
 A full-screen dashboard on top of the regular commands, not a
 replacement for them — every command above keeps working exactly as
 it does today. `ui` shows three panels: Tasks (unfinished tasks, same
-info as `list`), Habits (name, frequency, and current streak), and
-Journal (your 5 most recent entries). Side by side on a wide terminal,
+info as `list`), Habits (name, frequency, current streak, and best
+streak), and Journal (your 5 most recent entries). Side by side on a wide terminal,
 stacked on a narrow one.
 
 `Tab`/`Shift+Tab` move focus between panels (the focused one's title

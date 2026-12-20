@@ -219,6 +219,7 @@ class Habit:
     name: str
     frequency: str
     streak: int = 0
+    best_streak: int = 0
     created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     last_checked: str | None = None
 
@@ -227,10 +228,16 @@ class Habit:
 
     @classmethod
     def from_dict(cls, data: dict) -> Habit:
+        streak = data.get("streak", 0)
         return cls(
             name=data["name"],
             frequency=data.get("frequency", "daily"),
-            streak=data.get("streak", 0),
+            streak=streak,
+            # A habit saved before best_streak existed has no history of its
+            # own best run beyond whatever streak it's already at -- default
+            # to that rather than 0, so it doesn't look like it's never had
+            # a streak at all.
+            best_streak=data.get("best_streak", streak),
             created_at=data.get("created_at", ""),
             last_checked=data.get("last_checked"),
         )
@@ -262,6 +269,9 @@ def check_in_habit(habit: Habit, today: date) -> str:
     Continues the streak if the gap since `last_checked` is within the
     habit's frequency's grace period, resets it to 1 otherwise -- same
     rule either way, just whether it's a break or a continuation.
+    `best_streak` tracks the highest the streak has ever reached and
+    never goes back down when the current streak resets, so a missed
+    check-in doesn't erase the memory of the habit's longest run.
     Returns `"already"` if the habit was already checked in today
     (nothing changes), `"missed"` if a check-in was overdue (streak
     reset to 1), or `"ok"` for a normal increment. Shared by
@@ -278,6 +288,7 @@ def check_in_habit(habit: Habit, today: date) -> str:
             habit.streak = 0
             missed = True
     habit.streak += 1
+    habit.best_streak = max(habit.best_streak, habit.streak)
     habit.last_checked = today_str
     return "missed" if missed else "ok"
 

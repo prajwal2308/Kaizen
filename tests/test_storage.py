@@ -301,6 +301,45 @@ def test_check_in_habit_first_time_increments_from_zero():
     assert habit.last_checked == "2026-01-10"
 
 
+def test_check_in_habit_best_streak_starts_at_zero_and_grows_with_streak():
+    habit = Habit(name="exercise", frequency="daily", streak=0, best_streak=0)
+    check_in_habit(habit, date(2026, 1, 10))
+    assert habit.best_streak == 1
+    check_in_habit(habit, date(2026, 1, 11))
+    assert habit.best_streak == 2
+
+
+def test_check_in_habit_best_streak_does_not_go_down_after_a_missed_checkin():
+    habit = Habit(
+        name="exercise", frequency="daily", streak=5, best_streak=5, last_checked="2026-01-01"
+    )
+    status = check_in_habit(habit, date(2026, 1, 10))
+    assert status == "missed"
+    assert habit.streak == 1
+    assert habit.best_streak == 5
+
+
+def test_check_in_habit_best_streak_updates_once_streak_surpasses_it():
+    habit = Habit(
+        name="exercise", frequency="daily", streak=4, best_streak=5, last_checked="2026-01-09"
+    )
+    check_in_habit(habit, date(2026, 1, 10))
+    assert habit.streak == 5
+    assert habit.best_streak == 5
+
+    check_in_habit(habit, date(2026, 1, 11))
+    assert habit.streak == 6
+    assert habit.best_streak == 6
+
+
+def test_check_in_habit_same_day_twice_does_not_change_best_streak():
+    habit = Habit(
+        name="exercise", frequency="daily", streak=3, best_streak=3, last_checked="2026-01-10"
+    )
+    check_in_habit(habit, date(2026, 1, 10))
+    assert habit.best_streak == 3
+
+
 def test_check_in_habit_same_day_twice_is_a_no_op():
     habit = Habit(name="exercise", frequency="daily", streak=3, last_checked="2026-01-10")
     status = check_in_habit(habit, date(2026, 1, 10))
@@ -498,6 +537,27 @@ def test_habit_from_dict_defaults_streak_when_missing():
 def test_habit_from_dict_reads_streak():
     habit = Habit.from_dict({"name": "exercise", "frequency": "daily", "streak": 7})
     assert habit.streak == 7
+
+
+def test_habit_best_streak_defaults_to_zero():
+    assert Habit(name="exercise", frequency="daily").best_streak == 0
+
+
+def test_habit_from_dict_reads_best_streak():
+    habit = Habit.from_dict(
+        {"name": "exercise", "frequency": "daily", "streak": 7, "best_streak": 12}
+    )
+    assert habit.best_streak == 12
+
+
+def test_habit_from_dict_defaults_best_streak_to_current_streak_when_missing():
+    habit = Habit.from_dict({"name": "exercise", "frequency": "daily", "streak": 5})
+    assert habit.best_streak == 5
+
+
+def test_habit_from_dict_defaults_best_streak_to_zero_when_both_missing():
+    habit = Habit.from_dict({"name": "exercise", "frequency": "daily"})
+    assert habit.best_streak == 0
 
 
 def test_habit_last_checked_defaults_to_none():

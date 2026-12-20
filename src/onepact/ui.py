@@ -107,7 +107,7 @@ def habit_lines(habits: list[Habit], today: str) -> list[str]:
         return ["No habits."]
     lines = []
     for h in habits:
-        line = f"{h.name} [{h.frequency}] streak:{h.streak}"
+        line = f"{h.name} [{h.frequency}] streak:{h.streak} (best:{h.best_streak})"
         if h.last_checked == today:
             line += " (checked in today)"
         lines.append(line)

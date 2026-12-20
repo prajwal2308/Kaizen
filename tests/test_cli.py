@@ -879,8 +879,8 @@ def test_export_what_habits_csv_to_stdout(capsys):
     assert main(["export", "--what", "habits", "--format", "csv"]) == 0
     out = capsys.readouterr().out
     rows = list(csv.reader(io.StringIO(out)))
-    assert rows[0] == ["name", "frequency", "streak", "created_at", "last_checked"]
-    assert rows[1][0:3] == ["exercise", "daily", "0"]
+    assert rows[0] == ["name", "frequency", "streak", "best_streak", "created_at", "last_checked"]
+    assert rows[1][0:4] == ["exercise", "daily", "0", "0"]
 
 
 def test_export_what_defaults_to_tasks(capsys):
@@ -1127,6 +1127,23 @@ def test_import_habits_csv_round_trips_with_export(tmp_path):
     assert imported[0].frequency == "daily"
 
 
+def test_import_habits_csv_round_trips_best_streak(monkeypatch, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 1, 1))
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "exercise"])
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 1, 2))
+    main(["habit", "check", "exercise"])
+
+    export_file = tmp_path / "habits_export.csv"
+    main(["export", "--what", "habits", "--format", "csv", "--output", str(export_file)])
+    HabitStore(data_dir=tmp_path).save([])
+
+    assert main(["import", str(export_file), "--what", "habits"]) == 0
+    imported = HabitStore(data_dir=tmp_path).load()
+    assert imported[0].streak == 2
+    assert imported[0].best_streak == 2
+
+
 def test_import_habits_skips_names_that_already_exist(capsys, tmp_path):
     main(["habit", "add", "exercise", "--daily"])
     export_file = tmp_path / "habits_export.json"
@@ -1140,6 +1157,19 @@ def test_import_habits_skips_names_that_already_exist(capsys, tmp_path):
 
     habits = HabitStore(data_dir=tmp_path).load()
     assert len(habits) == 1
+
+
+def test_import_habits_csv_without_best_streak_column_defaults_to_streak(tmp_path):
+    old_export = tmp_path / "old_export.csv"
+    old_export.write_text(
+        "name,frequency,streak,created_at,last_checked\n"
+        "exercise,daily,5,2026-01-01T00:00:00+00:00,2026-01-05\n"
+    )
+
+    assert main(["import", str(old_export), "--what", "habits"]) == 0
+    imported = HabitStore(data_dir=tmp_path).load()
+    assert imported[0].streak == 5
+    assert imported[0].best_streak == 5
 
 
 def test_import_journal_malformed_json_errors(capsys, tmp_path):
@@ -3937,7 +3967,7 @@ def test_habit_check_resets_streak_after_a_missed_daily_checkin(capsys, monkeypa
     monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 1, 10))
     assert main(["habit", "check", "exercise"]) == 0
     out = capsys.readouterr().out
-    assert "streak reset to 1 (missed a check-in)" in out
+    assert "streak reset to 1 (missed a check-in, best: 1)" in out
 
     habits = store.load()
     assert habits[0].streak == 1
@@ -4202,9 +4232,9 @@ def test_habit_list_flags_a_habit_checked_in_today(capsys):
 
     main(["habit", "list"])
     out = capsys.readouterr().out
-    assert "exercise [daily] streak: 1 (checked in today)" in out
-    assert "review inbox [weekly] streak: 0" in out
-    assert "review inbox [weekly] streak: 0 (checked in today)" not in out
+    assert "exercise [daily] streak: 1 (best: 1) (checked in today)" in out
+    assert "review inbox [weekly] streak: 0 (best: 0)" in out
+    assert "review inbox [weekly] streak: 0 (best: 0) (checked in today)" not in out
 
 
 def test_habit_list_output_is_colorized_when_forced_on(monkeypatch, capsys):
@@ -4497,8 +4527,8 @@ def test_review_shows_all_habits_with_todays_check_in_status(capsys):
 
     main(["review"])
     out = capsys.readouterr().out
-    assert "exercise [daily] streak: 1 (checked in today)" in out
-    assert "review inbox [weekly] streak: 0" in out
+    assert "exercise [daily] streak: 1 (best: 1) (checked in today)" in out
+    assert "review inbox [weekly] streak: 0 (best: 0)" in out
 
 
 def test_review_shows_only_the_most_recent_journal_entry(capsys):

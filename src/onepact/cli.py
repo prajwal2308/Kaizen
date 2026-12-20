@@ -615,9 +615,12 @@ def cmd_habit_check(store: HabitStore, args: argparse.Namespace) -> int:
             backup_path = _backup_file(store.path)
         any_succeeded = True
         if status == "missed":
-            print(f"Checked in {name!r}: streak reset to 1 (missed a check-in)")
+            print(
+                f"Checked in {name!r}: streak reset to 1 (missed a check-in, "
+                f"best: {habit.best_streak})"
+            )
         else:
-            print(f"Checked in {name!r}: streak is now {habit.streak}")
+            print(f"Checked in {name!r}: streak is now {habit.streak} (best: {habit.best_streak})")
     if any_succeeded:
         store.save(habits)
         if backup_path is not None:
@@ -628,7 +631,7 @@ def cmd_habit_check(store: HabitStore, args: argparse.Namespace) -> int:
 
 def _format_habit_line(h: Habit, today: str, color: bool = False) -> str:
     streak = colorize(f"streak: {h.streak}", "magenta", enabled=color)
-    line = f"{h.name} [{h.frequency}] {streak}"
+    line = f"{h.name} [{h.frequency}] {streak} (best: {h.best_streak})"
     if h.last_checked == today:
         line += colorize(" (checked in today)", "green", enabled=color)
     return line
@@ -1144,7 +1147,14 @@ def _entries_from_csv(text: str) -> list[Entry]:
     return entries
 
 
-_HABIT_CSV_FIELDS = ("name", "frequency", "streak", "created_at", "last_checked")
+_HABIT_CSV_FIELDS = (
+    "name",
+    "frequency",
+    "streak",
+    "best_streak",
+    "created_at",
+    "last_checked",
+)
 
 
 def _habits_to_csv(habits: list[Habit]) -> str:
@@ -1152,7 +1162,9 @@ def _habits_to_csv(habits: list[Habit]) -> str:
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(_HABIT_CSV_FIELDS)
     for h in habits:
-        writer.writerow([h.name, h.frequency, h.streak, h.created_at, h.last_checked or ""])
+        writer.writerow(
+            [h.name, h.frequency, h.streak, h.best_streak, h.created_at, h.last_checked or ""]
+        )
     return buf.getvalue()
 
 
@@ -1161,11 +1173,15 @@ def _habits_from_csv(text: str) -> list[Habit]:
     habits = []
     for row in reader:
         streak_raw = row.get("streak") or "0"
+        streak = int(streak_raw) if streak_raw else 0
+        best_streak_raw = row.get("best_streak")
+        best_streak = int(best_streak_raw) if best_streak_raw else streak
         habits.append(
             Habit(
                 name=row.get("name", ""),
                 frequency=row.get("frequency") or "daily",
-                streak=int(streak_raw) if streak_raw else 0,
+                streak=streak,
+                best_streak=best_streak,
                 created_at=row.get("created_at") or "",
                 last_checked=row.get("last_checked") or None,
             )

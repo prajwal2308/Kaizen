@@ -273,6 +273,22 @@ calendar-arithmetic approach extends to it almost for free:
 - [x] 114. `habit add`/`habit edit`/`habit list` gain `--yearly` alongside `--daily`/`--weekly`/`--monthly`, with its own streak grace period reusing item 113's `_add_one_year()` -- a yearly habit currently has nowhere to go but a misleading `--monthly`, which would count anything short of 12 strict 30-day months as on time when a full year apart is what it should mean.
 - [x] 115. README documentation for items 113-114.
 
+## Phase 19 — Habits remember their best streak
+
+Every roadmap item through Phase 18 is checked off (item 59 stays blocked
+on the external decision noted there). The last four phases finished the
+recurrence story; reading `storage.py`'s `Habit` model against what a
+habit tracker is actually for turned up a real, separate gap that
+recurrence has nothing to do with: a habit only ever remembers its
+*current* streak. A missed check-in resets it to 1 and the memory of how
+long the best run was is just gone -- there's no record of it anywhere,
+even though that's one of the more motivating numbers a habit tracker
+can show:
+
+- [x] 116. `Habit` gains a `best_streak` field that `check_in_habit()` updates to the running maximum every time the current streak grows, and never lowers when the current streak resets -- shown alongside the current streak in `habit list`, `habit check`'s own confirmation line, and `onepact ui`'s Habits panel (all three display the same model, so all three need it, not just the first one touched). An existing `habits.json` with no `best_streak` field yet initializes it to that habit's current `streak` on first load, not to 0 -- a habit already at a streak of 5 shouldn't suddenly look like its best is 0.
+- [ ] 117. `stats`'s "Current streaks" section shows each habit's best streak alongside the current one too, matching `habit list` and the dashboard -- it's the same `h.best_streak` field item 116 already added, just one more place that was reading `h.streak` alone.
+- [ ] 118. README documentation for items 116-117.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next
