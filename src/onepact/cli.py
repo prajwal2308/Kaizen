@@ -769,7 +769,7 @@ def cmd_stats(_store: None, args: argparse.Namespace) -> int:
     print("Current streaks:")
     if habits:
         for h in habits:
-            print(f"  {h.name}: {h.streak}")
+            print(f"  {h.name}: {h.streak} (best: {h.best_streak})")
     else:
         print("  No habits.")
 

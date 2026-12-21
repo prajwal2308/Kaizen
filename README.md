@@ -554,10 +554,10 @@ onepact stats --weekly
 ```
 
 Three numbers at a glance: how many tasks you've completed in the last
-7 days, every habit's current streak, and how many journal entries
-you've written in the last 7 days. "Last 7 days" is a rolling window
-ending today (not the calendar week), the same style `review --since
-yesterday` already uses.
+7 days, every habit's current and best streak, and how many journal
+entries you've written in the last 7 days. "Last 7 days" is a rolling
+window ending today (not the calendar week), the same style `review
+--since yesterday` already uses.
 
 `--weekly` adds a `(last week: N)` comparison next to the tasks-completed
 and journal-entries numbers, using that same rolling-window style shifted

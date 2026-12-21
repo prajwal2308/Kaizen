@@ -4623,8 +4623,23 @@ def test_stats_shows_current_streaks_for_each_habit(capsys):
 
     main(["stats"])
     out = capsys.readouterr().out
-    assert "exercise: 1" in out
-    assert "review inbox: 0" in out
+    assert "exercise: 1 (best: 1)" in out
+    assert "review inbox: 0 (best: 0)" in out
+
+
+def test_stats_best_streak_survives_a_missed_checkin(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 1, 1))
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "exercise"])
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 1, 2))
+    main(["habit", "check", "exercise"])
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 1, 10))
+    main(["habit", "check", "exercise"])
+    capsys.readouterr()
+
+    main(["stats"])
+    out = capsys.readouterr().out
+    assert "exercise: 1 (best: 2)" in out
 
 
 def test_stats_counts_journal_entries_within_the_last_7_days(capsys, monkeypatch, tmp_path):
