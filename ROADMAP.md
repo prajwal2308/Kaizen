@@ -287,7 +287,7 @@ can show:
 
 - [x] 116. `Habit` gains a `best_streak` field that `check_in_habit()` updates to the running maximum every time the current streak grows, and never lowers when the current streak resets -- shown alongside the current streak in `habit list`, `habit check`'s own confirmation line, and `onepact ui`'s Habits panel (all three display the same model, so all three need it, not just the first one touched). An existing `habits.json` with no `best_streak` field yet initializes it to that habit's current `streak` on first load, not to 0 -- a habit already at a streak of 5 shouldn't suddenly look like its best is 0.
 - [x] 117. `stats`'s "Current streaks" section shows each habit's best streak alongside the current one too, matching `habit list` and the dashboard -- it's the same `h.best_streak` field item 116 already added, just one more place that was reading `h.streak` alone.
-- [ ] 118. README documentation for items 116-117.
+- [x] 118. README documentation for items 116-117.
 
 ---
 

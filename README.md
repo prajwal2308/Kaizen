@@ -506,12 +506,11 @@ records it in the undo log, so `onepact undo` right after a
 
 `habit list` shows every habit's name, frequency, current streak, and
 best streak, flagging whichever ones you've already checked in on
-today. Add
-`--daily`, `--weekly`, `--monthly`, or `--yearly` (mutually exclusive,
-same flags `habit add`/`habit edit` already use) to show only the
-habits of one frequency; "No habits." prints either way if nothing matches, whether that's
-because the filter excluded everything or because there are no habits
-at all.
+today. Add `--daily`, `--weekly`, `--monthly`, or `--yearly` (mutually
+exclusive, same flags `habit add`/`habit edit` already use) to show
+only the habits of one frequency; "No habits." prints either way if
+nothing matches, whether that's because the filter excluded everything
+or because there are no habits at all.
 
 `habit rm <name>` removes a habit (and its streak) after asking you to
 confirm; `--yes`/`-y` skips the prompt. Like `rm`, it backs up
