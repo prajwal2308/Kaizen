@@ -579,6 +579,34 @@ def cmd_habit_edit(store: HabitStore, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_habit_show(store: HabitStore, args: argparse.Namespace) -> int:
+    habits = store.load()
+    today = _today().isoformat()
+    color = should_color()
+    ok = True
+    first = True
+    for name in dict.fromkeys(args.name):
+        h = next((h for h in habits if h.name == name), None)
+        if h is None:
+            print(f"No habit named {name!r}", file=sys.stderr)
+            ok = False
+            continue
+        if not first:
+            print()
+        first = False
+        print(f"{h.name} [{h.frequency}]")
+        print(f"Streak: {h.streak} (best: {h.best_streak})")
+        print(f"Created: {h.created_at}")
+        if h.last_checked is None:
+            print("Last checked: (never)")
+        else:
+            last_checked_line = f"Last checked: {h.last_checked}"
+            if h.last_checked == today:
+                last_checked_line += colorize(" (checked in today)", "green", enabled=color)
+            print(last_checked_line)
+    return 0 if ok else 1
+
+
 def _today() -> date:
     return datetime.now(timezone.utc).date()
 
@@ -1983,6 +2011,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--yearly", action="store_true", help="Change this habit to check in yearly"
     )
     p_habit_edit.set_defaults(func=cmd_habit_edit, store_type="habit")
+
+    p_habit_show = habit_sub.add_parser(
+        "show",
+        help="Show full detail for one or more habits",
+        epilog=_examples(
+            'onepact habit show "exercise"',
+            'onepact habit show "exercise" "reading"',
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_habit_show.add_argument("name", nargs="+", help="Habit name(s)")
+    p_habit_show.set_defaults(func=cmd_habit_show, store_type="habit")
 
     p_habit_check = habit_sub.add_parser(
         "check",

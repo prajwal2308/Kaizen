@@ -3912,6 +3912,110 @@ def test_undo_reverts_habit_edit(tmp_path):
     assert habits[0].frequency == "daily"
 
 
+def test_habit_show_displays_full_detail(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "show", "exercise"]) == 0
+    out = capsys.readouterr().out
+    assert "exercise [daily]" in out
+    assert "Streak: 0 (best: 0)" in out
+    assert "Created:" in out
+    assert "Last checked: (never)" in out
+
+
+def test_habit_show_displays_checked_in_today(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2024, 1, 10))
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "exercise"])
+    capsys.readouterr()
+
+    main(["habit", "show", "exercise"])
+    out = capsys.readouterr().out
+    assert "Streak: 1 (best: 1)" in out
+    assert "Last checked: 2024-01-10 (checked in today)" in out
+
+
+def test_habit_show_displays_past_last_checked_without_today_marker(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2024, 1, 10))
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "exercise"])
+    capsys.readouterr()
+
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2024, 1, 11))
+    main(["habit", "show", "exercise"])
+    out = capsys.readouterr().out
+    assert "Last checked: 2024-01-10" in out
+    assert "(checked in today)" not in out
+
+
+def test_habit_show_unknown_name_errors():
+    assert main(["habit", "show", "nope"]) == 1
+
+
+def test_habit_show_accepts_multiple_names(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "reading", "--weekly"])
+    capsys.readouterr()
+
+    assert main(["habit", "show", "exercise", "reading"]) == 0
+    out = capsys.readouterr().out
+    assert "exercise [daily]" in out
+    assert "reading [weekly]" in out
+    assert out.index("exercise [daily]") < out.index("reading [weekly]")
+
+
+def test_habit_show_multiple_names_are_separated_by_a_blank_line(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "add", "reading", "--weekly"])
+    capsys.readouterr()
+
+    main(["habit", "show", "exercise", "reading"])
+    out = capsys.readouterr().out
+    assert "\n\nreading [weekly]" in out
+
+
+def test_habit_show_multiple_names_reports_each_unknown_one(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "show", "exercise", "nope"]) == 1
+    captured = capsys.readouterr()
+    assert "exercise [daily]" in captured.out
+    assert "No habit named 'nope'" in captured.err
+
+
+def test_habit_show_dedupes_a_repeated_name_in_one_call(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    main(["habit", "show", "exercise", "exercise"])
+    out = capsys.readouterr().out
+    assert out.count("exercise [daily]") == 1
+
+
+def test_habit_show_dedupes_a_repeated_name_alongside_an_unknown_one(capsys, tmp_path):
+    main(["habit", "add", "exercise", "--daily"])
+    capsys.readouterr()
+
+    assert main(["habit", "show", "exercise", "exercise", "nope"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.count("exercise [daily]") == 1
+    assert "No habit named 'nope'" in captured.err
+
+
+def test_habit_show_output_is_colorized_when_forced_on(monkeypatch, capsys):
+    monkeypatch.setattr("onepact.cli.should_color", lambda: True)
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2024, 1, 10))
+    main(["habit", "add", "exercise", "--daily"])
+    main(["habit", "check", "exercise"])
+    capsys.readouterr()
+
+    main(["habit", "show", "exercise"])
+    out = capsys.readouterr().out
+    assert "\033[32m (checked in today)\033[0m" in out
+
+
 def test_habit_check_increments_streak_from_zero(capsys, tmp_path):
     main(["habit", "add", "exercise", "--daily"])
     capsys.readouterr()
@@ -4845,7 +4949,7 @@ def test_command_tree_reflects_real_commands():
     assert "add" in tree
     assert tree["add"] == []
     assert tree["journal"] == sorted(["add", "list", "show", "edit", "search", "rm", "tags"])
-    assert tree["habit"] == sorted(["add", "check", "edit", "list", "rm"])
+    assert tree["habit"] == sorted(["add", "check", "edit", "list", "rm", "show"])
     assert tree["config"] == sorted(["show", "set"])
 
 

@@ -289,6 +289,23 @@ can show:
 - [x] 117. `stats`'s "Current streaks" section shows each habit's best streak alongside the current one too, matching `habit list` and the dashboard -- it's the same `h.best_streak` field item 116 already added, just one more place that was reading `h.streak` alone.
 - [x] 118. README documentation for items 116-117.
 
+## Phase 20 — A detail view for habits
+
+Every roadmap item through Phase 19 is checked off (item 59 stays blocked
+on the external decision noted there). Every other object the tool tracks
+has a dedicated detail view alongside its compact list -- tasks have
+`show <id>` next to `list`, journal entries have `journal show <id>` next
+to `journal list` -- but habits have only ever had `habit list`'s
+compact one-line-per-habit view. That line already carries name,
+frequency, streak, and best streak, but it was never meant to carry
+everything: a habit's `created_at` is nowhere in the CLI at all, and its
+exact `last_checked` date is only ever shown when it happens to be
+today -- check in on a habit yesterday and there is no way, short of
+reading `habits.json` by hand, to see when that was.
+
+- [x] 119. `habit show <name> [<name> ...]` -- a dedicated detail view for one or more habits (frequency, current streak, best streak, created, and last checked, or "(never)" if it's never been checked in), mirroring `show`/`journal show`'s own multi-name/blank-line-separated/per-name-error conventions rather than inventing a new one.
+- [ ] 120. README documentation for item 119.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next

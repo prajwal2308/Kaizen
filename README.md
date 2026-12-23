@@ -451,6 +451,8 @@ onepact habit check "exercise"
 onepact habit check "exercise" "reading"
 onepact habit edit "exercise" "workout"
 onepact habit edit "workout" --weekly
+onepact habit show "workout"
+onepact habit show "workout" "reading"
 onepact habit list
 onepact habit list --daily
 onepact habit rm "workout"
@@ -503,6 +505,16 @@ rejected rather than treated as a no-op, since there'd be nothing to
 change. Like `edit`, it backs up `habits.json` before saving and
 records it in the undo log, so `onepact undo` right after a
 `habit edit` restores the name and frequency it just changed.
+
+`habit show <name> [<name> ...]` prints one habit's full detail --
+frequency, current streak, best streak, when it was created, and when
+it was last checked in (or "(never)" if it hasn't been yet) -- the one
+piece of a habit's history `habit list`'s compact one-line-per-habit
+view leaves out: the exact date of the last check-in on any day other
+than today. Like `show`/`journal show`, it takes more than one name at
+a time, printing each on its own and separating multiple with a blank
+line, and an unknown name is reported without stopping the rest from
+printing (exit code `1` if any name was unknown).
 
 `habit list` shows every habit's name, frequency, current streak, and
 best streak, flagging whichever ones you've already checked in on
