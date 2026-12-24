@@ -304,7 +304,7 @@ today -- check in on a habit yesterday and there is no way, short of
 reading `habits.json` by hand, to see when that was.
 
 - [x] 119. `habit show <name> [<name> ...]` -- a dedicated detail view for one or more habits (frequency, current streak, best streak, created, and last checked, or "(never)" if it's never been checked in), mirroring `show`/`journal show`'s own multi-name/blank-line-separated/per-name-error conventions rather than inventing a new one.
-- [ ] 120. README documentation for item 119.
+- [x] 120. README documentation for item 119.
 
 ---
 
