@@ -4451,6 +4451,16 @@ def test_undo_after_habit_rm_consumes_the_backup(tmp_path):
     assert not list((tmp_path / "backups").glob("*.bak"))
 
 
+def test_undo_help_text_lists_every_command_it_actually_covers(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert (
+        "Revert the last destructive action (rm, done, edit, migrate, "
+        "archive, journal edit/rm, or habit edit/rm/check)" in out
+    )
+
+
 def test_habit_rm_confirmed_removes_habit(monkeypatch, capsys, tmp_path):
     main(["habit", "add", "exercise", "--daily"])
     capsys.readouterr()

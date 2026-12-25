@@ -1652,7 +1652,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_undo = sub.add_parser(
         "undo",
-        help="Revert the last destructive action (rm or migrate)",
+        help=(
+            "Revert the last destructive action (rm, done, edit, migrate, "
+            "archive, journal edit/rm, or habit edit/rm/check)"
+        ),
         epilog=_examples("onepact undo"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

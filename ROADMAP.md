@@ -306,6 +306,27 @@ reading `habits.json` by hand, to see when that was.
 - [x] 119. `habit show <name> [<name> ...]` -- a dedicated detail view for one or more habits (frequency, current streak, best streak, created, and last checked, or "(never)" if it's never been checked in), mirroring `show`/`journal show`'s own multi-name/blank-line-separated/per-name-error conventions rather than inventing a new one.
 - [x] 120. README documentation for item 119.
 
+## Phase 21 — Undo's own help text has been stale for a long time
+
+Every roadmap item through Phase 20 is checked off (item 59 stays blocked
+on the external decision noted there). This phase's own closing-audit
+habit of cross-checking README against real `--help` output caught
+something new: it had only ever checked README *against* `--help`,
+never `--help` itself against what the code actually does. The
+top-level `onepact --help` listing still describes `undo` as reverting
+"the last destructive action (rm or migrate)" -- true back when `undo`
+was first built, but `_record_undo()` has since been wired into `done`,
+`edit`, `archive`, `journal edit`, `journal rm`, `habit edit`,
+`habit rm`, and `habit check` too, across half a dozen different
+phases, without this one summary line ever being updated to match. The
+dedicated "Undo" prose each of those commands' own README sections
+carries is accurate (confirmed while scoping this phase) -- it's only
+this one `--help` one-liner, the first thing anyone actually runs
+`onepact undo --help` or `onepact --help` to read, that's been wrong:
+
+- [x] 121. Fix `undo`'s top-level `--help` summary to list every command it actually covers today (`rm`, `done`, `edit`, `migrate`, `archive`, `journal edit`/`rm`, `habit edit`/`rm`/`check`), and add a test asserting the exact text so a future command gaining undo support can't let this drift silently again the way it just did.
+- [ ] 122. Closing documentation audit for item 121.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next
