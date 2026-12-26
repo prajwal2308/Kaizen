@@ -1545,7 +1545,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_review = sub.add_parser(
         "review",
-        help="Daily-review view: overdue tasks, today's habits, last journal entry",
+        help="Daily-review view: overdue and due-today tasks, today's habits, last journal entry",
         epilog=_examples("onepact review", "onepact review --since yesterday"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

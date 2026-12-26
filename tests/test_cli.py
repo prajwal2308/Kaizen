@@ -4461,6 +4461,16 @@ def test_undo_help_text_lists_every_command_it_actually_covers(capsys):
     )
 
 
+def test_review_help_text_mentions_due_today_section(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert (
+        "Daily-review view: overdue and due-today tasks, today's habits, "
+        "last journal entry" in out
+    )
+
+
 def test_habit_rm_confirmed_removes_habit(monkeypatch, capsys, tmp_path):
     main(["habit", "add", "exercise", "--daily"])
     capsys.readouterr()

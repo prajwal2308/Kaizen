@@ -325,7 +325,7 @@ this one `--help` one-liner, the first thing anyone actually runs
 `onepact undo --help` or `onepact --help` to read, that's been wrong:
 
 - [x] 121. Fix `undo`'s top-level `--help` summary to list every command it actually covers today (`rm`, `done`, `edit`, `migrate`, `archive`, `journal edit`/`rm`, `habit edit`/`rm`/`check`), and add a test asserting the exact text so a future command gaining undo support can't let this drift silently again the way it just did.
-- [ ] 122. Closing documentation audit for item 121.
+- [x] 122. Closing documentation audit for item 121.
 
 ---
 
