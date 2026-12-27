@@ -327,6 +327,23 @@ this one `--help` one-liner, the first thing anyone actually runs
 - [x] 121. Fix `undo`'s top-level `--help` summary to list every command it actually covers today (`rm`, `done`, `edit`, `migrate`, `archive`, `journal edit`/`rm`, `habit edit`/`rm`/`check`), and add a test asserting the exact text so a future command gaining undo support can't let this drift silently again the way it just did.
 - [x] 122. Closing documentation audit for item 121.
 
+## Phase 22 — A detail view for archived tasks
+
+Every roadmap item through Phase 21 is checked off (item 59 stays blocked
+on the external decision noted there). Phase 20 gave habits their own
+`show`, closing the one place a parallel detail view was missing among
+tasks/journal/habits; reading through the `archive` command turned up
+the same shape of gap one level deeper -- `archive list` shows every
+archived task in the same compact one-line format `list` uses, but once
+a task is archived, `show <id>` can no longer find it at all (it only
+ever reads the active store), and there's no `archive show` to replace
+it. The only way to see an archived task's due date, tags, repeat
+setting, or exact timestamps is opening `archive.json` by hand, exactly
+the gap `habit show` closed for habits two phases ago:
+
+- [x] 123. `archive show <id> [<id> ...]` -- a dedicated detail view for one or more archived tasks (status, priority, due, tags, repeat, created, completed), mirroring `show`'s own field set and `show`/`journal show`/`habit show`'s multi-id/dedupe/blank-line-separated/per-id-error conventions. Implementing this surfaced a real, separate bug along the way: `main()`'s bare-invocation auto-dispatch for `archive` (the trick that lets `onepact archive --days 5` work without spelling out `archive run`) silently rewrote `archive show 1` into `archive run show 1` because `_ARCHIVE_SUBCOMMANDS` only listed `run`/`list` -- fixed by adding `show` to that set, and added a test asserting `_ARCHIVE_SUBCOMMANDS`/`_JOURNAL_SUBCOMMANDS` always match the real command tree so a future subcommand added to either group can't silently repeat this.
+- [ ] 124. Closing documentation audit for item 123.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next

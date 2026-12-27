@@ -244,6 +244,8 @@ onepact archive --days 60
 onepact archive list
 onepact archive list --tag home --priority high
 onepact archive list --sort due
+onepact archive show 1
+onepact archive show 1 2
 ```
 
 `archive` moves completed, non-recurring tasks out of the active task
@@ -273,6 +275,21 @@ excludes done tasks, so it would never match). `archive list` is
 read-only either way: it never touches the active task list or writes
 anything. (`archive` on its own is shorthand for `archive run`, which
 is what actually moves tasks; spelling it out explicitly also works.)
+
+`archive show <id> [<id> ...]` prints one archived task's full detail
+-- status, priority, due, tags, repeat, created, and completed -- the
+same fields the active `show` prints, since once a task is archived
+`show <id>` itself can no longer find it: it only ever reads the active
+store, and the whole point of archiving is moving a task out of that
+store. `archive list`'s one-line-per-task view was never meant to carry
+everything either, same as `habit list`'s own compact view wasn't,
+so this is the one place to see an archived task's due date or exact
+timestamps without opening `archive.json` by hand. Like `show`/
+`journal show`/`habit show`, it takes more than one id at a time,
+printing each on its own and separating multiple with a blank line, and
+an unknown id is reported without stopping the rest from printing (exit
+code `1` if any id was unknown). Read-only, so there's nothing for
+`onepact undo` to reverse here.
 
 ## Data & backups
 

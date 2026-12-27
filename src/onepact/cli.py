@@ -1035,6 +1035,39 @@ def cmd_archive(store: TaskStore, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_archive_show(store: TaskStore, args: argparse.Namespace) -> int:
+    tasks = _load_archived_tasks(store.data_dir)
+    today = _today().isoformat()
+    color = should_color()
+    ok = True
+    first = True
+    for task_id in dict.fromkeys(args.id):
+        t = next((t for t in tasks if t.id == task_id), None)
+        if t is None:
+            print(f"No archived task with id {task_id}", file=sys.stderr)
+            ok = False
+            continue
+        if not first:
+            print()
+        first = False
+        print(f"#{t.id} {t.title}")
+        status = "done" if t.done else "pending"
+        print(f"Status: {colorize(status, 'green' if t.done else 'yellow', enabled=color)}")
+        print(f"Priority: {colorize(t.priority, _PRIORITY_COLOR[t.priority], enabled=color)}")
+        due_line = f"Due: {t.due}" if t.due else "Due: (none)"
+        if t.due and is_overdue(t, today):
+            due_line += colorize(" (OVERDUE)", "red", "bold", enabled=color)
+        elif t.due and is_due_today(t, today):
+            due_line += colorize(" (DUE TODAY)", "cyan", "bold", enabled=color)
+        print(due_line)
+        print(f"Tags: {', '.join(t.tags) if t.tags else '(none)'}")
+        print(f"Repeat: {t.repeat}" if t.repeat else "Repeat: (none)")
+        print(f"Created: {t.created_at}")
+        if t.done_at:
+            print(f"Completed: {t.done_at}")
+    return 0 if ok else 1
+
+
 def _load_archived_tasks(data_dir: Path) -> list[Task]:
     archive_path = data_dir / _ARCHIVE_FILE
     if not archive_path.exists():
@@ -1698,7 +1731,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_migrate.set_defaults(func=cmd_migrate, store_type="json")
 
     p_archive = sub.add_parser(
-        "archive", help="Move old completed tasks out of the active list, or list archived ones"
+        "archive",
+        help="Move old completed tasks out of the active list, list archived ones, or show one",
     )
     archive_sub = p_archive.add_subparsers(dest="archive_command", required=True)
 
@@ -1749,6 +1783,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Sort order (default: priority)",
     )
     p_archive_list.set_defaults(func=cmd_archive_list)
+
+    p_archive_show = archive_sub.add_parser(
+        "show",
+        help="Show full details for one or more archived tasks",
+        epilog=_examples("onepact archive show 1", "onepact archive show 1 2"),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_archive_show.add_argument("id", type=int, nargs="+", help="Archived task id(s)")
+    p_archive_show.set_defaults(func=cmd_archive_show)
 
     p_export = sub.add_parser(
         "export",
@@ -2083,7 +2126,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 _JOURNAL_SUBCOMMANDS = {"add", "list", "show", "edit", "search", "rm", "tags"}
-_ARCHIVE_SUBCOMMANDS = {"run", "list"}
+_ARCHIVE_SUBCOMMANDS = {"run", "list", "show"}
 
 
 def main(argv: list[str] | None = None) -> int:

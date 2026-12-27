@@ -2449,6 +2449,135 @@ def test_archive_run_explicit_subcommand_accepts_days_flag(monkeypatch, tmp_path
     assert TaskStore(data_dir=tmp_path).load() == []
 
 
+def test_archive_show_displays_full_detail(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="old done task",
+                priority="high",
+                tags=["work"],
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            )
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    assert main(["archive", "show", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "#1 old done task" in out
+    assert "Status: done" in out
+    assert "Priority: high" in out
+    assert "Due: (none)" in out
+    assert "Tags: work" in out
+    assert "Repeat: (none)" in out
+    assert "Created:" in out
+    assert "Completed: 2026-01-01T00:00:00+00:00" in out
+
+
+def test_archive_show_unknown_id_errors():
+    assert main(["archive", "show", "999"]) == 1
+
+
+def test_archive_show_only_sees_archived_tasks_not_active_ones(tmp_path):
+    main(["add", "still active"])
+    assert main(["archive", "show", "1"]) == 1
+
+
+def test_archive_show_accepts_multiple_ids(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(id=1, title="task one", done=True, done_at="2026-01-01T00:00:00+00:00"),
+            Task(id=2, title="task two", done=True, done_at="2026-01-01T00:00:00+00:00"),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    assert main(["archive", "show", "1", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "#1 task one" in out
+    assert "#2 task two" in out
+    assert out.index("#1 task one") < out.index("#2 task two")
+
+
+def test_archive_show_multiple_ids_are_separated_by_a_blank_line(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(id=1, title="task one", done=True, done_at="2026-01-01T00:00:00+00:00"),
+            Task(id=2, title="task two", done=True, done_at="2026-01-01T00:00:00+00:00"),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "show", "1", "2"])
+    out = capsys.readouterr().out
+    assert "\n\n#2 task two" in out
+
+
+def test_archive_show_multiple_ids_reports_each_unknown_one(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [Task(id=1, title="task one", done=True, done_at="2026-01-01T00:00:00+00:00")]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    assert main(["archive", "show", "1", "999"]) == 1
+    captured = capsys.readouterr()
+    assert "#1 task one" in captured.out
+    assert "No archived task with id 999" in captured.err
+
+
+def test_archive_show_dedupes_a_repeated_id_in_one_call(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [Task(id=1, title="task one", done=True, done_at="2026-01-01T00:00:00+00:00")]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "show", "1", "1"])
+    out = capsys.readouterr().out
+    assert out.count("#1 task one") == 1
+
+
+def test_archive_show_dedupes_a_repeated_id_alongside_an_unknown_one(
+    monkeypatch, capsys, tmp_path
+):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [Task(id=1, title="task one", done=True, done_at="2026-01-01T00:00:00+00:00")]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    assert main(["archive", "show", "1", "1", "999"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.count("#1 task one") == 1
+    assert "No archived task with id 999" in captured.err
+
+
+def test_archive_show_output_is_colorized_when_forced_on(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli.should_color", lambda: True)
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [Task(id=1, title="task one", done=True, done_at="2026-01-01T00:00:00+00:00")]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "show", "1"])
+    out = capsys.readouterr().out
+    assert "\033[32mdone\033[0m" in out
+
+
 def test_undo_reverts_rm(capsys, tmp_path):
     main(["add", "task one"])
     main(["add", "task two"])
@@ -4971,6 +5100,18 @@ def test_command_tree_reflects_real_commands():
     assert tree["journal"] == sorted(["add", "list", "show", "edit", "search", "rm", "tags"])
     assert tree["habit"] == sorted(["add", "check", "edit", "list", "rm", "show"])
     assert tree["config"] == sorted(["show", "set"])
+    assert tree["archive"] == sorted(["run", "list", "show"])
+
+
+def test_bare_invocation_dispatch_sets_match_real_subcommands():
+    """main()'s bare-invocation auto-dispatch sets must list every real
+    subcommand of their group -- `archive show` once silently became
+    `archive run show` because `_ARCHIVE_SUBCOMMANDS` didn't know
+    about `show` yet, and nothing caught it until tried by hand.
+    """
+    tree = cli._command_tree()
+    assert cli._JOURNAL_SUBCOMMANDS == set(tree["journal"])
+    assert cli._ARCHIVE_SUBCOMMANDS == set(tree["archive"])
 
 
 def test_completion_bash_contains_expected_structure(capsys):
