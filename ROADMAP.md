@@ -342,7 +342,7 @@ setting, or exact timestamps is opening `archive.json` by hand, exactly
 the gap `habit show` closed for habits two phases ago:
 
 - [x] 123. `archive show <id> [<id> ...]` -- a dedicated detail view for one or more archived tasks (status, priority, due, tags, repeat, created, completed), mirroring `show`'s own field set and `show`/`journal show`/`habit show`'s multi-id/dedupe/blank-line-separated/per-id-error conventions. Implementing this surfaced a real, separate bug along the way: `main()`'s bare-invocation auto-dispatch for `archive` (the trick that lets `onepact archive --days 5` work without spelling out `archive run`) silently rewrote `archive show 1` into `archive run show 1` because `_ARCHIVE_SUBCOMMANDS` only listed `run`/`list` -- fixed by adding `show` to that set, and added a test asserting `_ARCHIVE_SUBCOMMANDS`/`_JOURNAL_SUBCOMMANDS` always match the real command tree so a future subcommand added to either group can't silently repeat this.
-- [ ] 124. Closing documentation audit for item 123.
+- [x] 124. Closing documentation audit for item 123.
 
 ---
 

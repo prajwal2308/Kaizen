@@ -2578,6 +2578,26 @@ def test_archive_show_output_is_colorized_when_forced_on(monkeypatch, capsys, tm
     assert "\033[32mdone\033[0m" in out
 
 
+def test_archive_show_marks_overdue_on_a_hand_edited_not_done_entry(
+    monkeypatch, capsys, tmp_path
+):
+    """`archive run` only ever archives done tasks, so the OVERDUE/DUE
+    TODAY branches in cmd_archive_show (copied verbatim from cmd_show)
+    are unreachable through the normal archive/undo path -- but
+    `archive.json` can still hold a not-done entry via a hand-edited or
+    `import --what archive`'d file, so this exercises that path
+    directly rather than assuming it's truly dead code.
+    """
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    (tmp_path / "archive.json").write_text(
+        json.dumps([Task(id=1, title="hand-edited entry", due="2000-01-01").to_dict()])
+    )
+
+    assert main(["archive", "show", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "Due: 2000-01-01 (OVERDUE)" in out
+
+
 def test_undo_reverts_rm(capsys, tmp_path):
     main(["add", "task one"])
     main(["add", "task two"])
