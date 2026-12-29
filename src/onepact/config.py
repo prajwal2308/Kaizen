@@ -76,3 +76,16 @@ def set_config_value(key: str, value: str, data_dir: Path | None = None) -> None
     raw = _read_raw(data_dir)
     raw[key] = value
     _write_raw(raw, data_dir)
+
+
+def unset_config_value(key: str, data_dir: Path | None = None) -> bool:
+    """Removes `key` from the config file if it's explicitly set there,
+    so the next load falls back to its built-in default. Returns
+    whether anything was actually removed.
+    """
+    raw = _read_raw(data_dir)
+    if key not in raw:
+        return False
+    del raw[key]
+    _write_raw(raw, data_dir)
+    return True

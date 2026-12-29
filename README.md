@@ -355,6 +355,7 @@ An unset or empty `ONEPACT_HOME` falls back to the regular `~/.onepact`.
 ```bash
 onepact config show
 onepact config set priority high
+onepact config unset priority
 ```
 
 `config show` prints the current configuration; `config set <key> <value>`
@@ -364,7 +365,13 @@ be `low`/`med`/`high`, `backend` must be `sqlite`/`json`) — nothing is
 written on an invalid `set`. Supported keys: `priority` — the default
 `add` uses when `--priority` is omitted (an explicit `--priority` still
 wins) — and `backend` — which task store `onepact` uses, see
-[Storage backend](#storage-backend). You can also edit the file directly:
+[Storage backend](#storage-backend). `config unset <key>` removes a key
+from the file, falling back to its built-in default (`med` for
+`priority`, `sqlite` for `backend`) on the next load — the way back from
+a `config set` without hand-editing or deleting the file (which would
+also lose any other key already set). Unsetting a key that was never
+explicitly set is a no-op success, not an error, since the default was
+already in effect either way. You can also edit the file directly:
 
 ```toml
 # ~/.onepact/config.toml

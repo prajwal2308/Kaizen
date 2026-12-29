@@ -10,7 +10,7 @@ import pytest
 
 from onepact import cli
 from onepact.cli import main
-from onepact.config import load_config, set_config_value
+from onepact.config import load_config, set_config_value, unset_config_value
 from onepact.sqlite_storage import SqliteTaskStore
 from onepact.storage import HabitStore, JournalStore, Task, TaskStore
 
@@ -31,6 +31,10 @@ def _isolated_store(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "onepact.cli.set_config_value",
         lambda key, value: set_config_value(key, value, data_dir=tmp_path),
+    )
+    monkeypatch.setattr(
+        "onepact.cli.unset_config_value",
+        lambda key: unset_config_value(key, data_dir=tmp_path),
     )
     monkeypatch.setattr(
         "onepact.cli.SqliteTaskStore", lambda: SqliteTaskStore(data_dir=tmp_path)
@@ -404,6 +408,60 @@ def test_config_set_invalid_priority_value_errors(capsys, tmp_path):
     err = capsys.readouterr().err
     assert "Invalid value" in err
     assert not (tmp_path / "config.toml").exists()
+
+
+def test_config_unset_resets_value_to_default(capsys, tmp_path):
+    main(["config", "set", "priority", "high"])
+    capsys.readouterr()
+
+    assert main(["config", "unset", "priority"]) == 0
+    out = capsys.readouterr().out
+    assert "Unset priority (back to default: med)" in out
+
+    main(["config", "show"])
+    out = capsys.readouterr().out
+    assert "priority = med" in out
+
+
+def test_config_unset_preserves_other_keys(tmp_path):
+    (tmp_path / "config.toml").write_text('mystery = "kept"\npriority = "high"\n')
+
+    main(["config", "unset", "priority"])
+
+    text = (tmp_path / "config.toml").read_text()
+    assert 'mystery = "kept"' in text
+    assert "priority" not in text
+
+
+def test_config_unset_already_at_default_is_a_no_op_success(capsys):
+    assert main(["config", "unset", "priority"]) == 0
+    out = capsys.readouterr().out
+    assert "priority was already using its default: med" in out
+
+
+def test_config_unset_then_add_uses_built_in_default(tmp_path):
+    main(["config", "set", "priority", "high"])
+    main(["config", "unset", "priority"])
+
+    main(["add", "task after config unset"])
+
+    tasks = TaskStore(data_dir=tmp_path).load()
+    assert tasks[0].priority == "med"
+
+
+def test_config_unset_unknown_key_errors(capsys):
+    assert main(["config", "unset", "bogus"]) == 1
+    err = capsys.readouterr().err
+    assert "Unknown config key" in err
+
+
+def test_config_unset_backend_resets_to_sqlite(capsys, tmp_path):
+    main(["config", "set", "backend", "json"])
+    capsys.readouterr()
+
+    assert main(["config", "unset", "backend"]) == 0
+    out = capsys.readouterr().out
+    assert "Unset backend (back to default: sqlite)" in out
 
 
 def test_migrate_json_to_sqlite_copies_tasks(capsys, tmp_path):
@@ -5119,7 +5177,7 @@ def test_command_tree_reflects_real_commands():
     assert tree["add"] == []
     assert tree["journal"] == sorted(["add", "list", "show", "edit", "search", "rm", "tags"])
     assert tree["habit"] == sorted(["add", "check", "edit", "list", "rm", "show"])
-    assert tree["config"] == sorted(["show", "set"])
+    assert tree["config"] == sorted(["show", "set", "unset"])
     assert tree["archive"] == sorted(["run", "list", "show"])
 
 

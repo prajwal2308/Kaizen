@@ -15,7 +15,14 @@ from pathlib import Path
 
 from onepact import ui
 from onepact.color import colorize, should_color
-from onepact.config import BACKENDS, SUPPORTED_KEYS, load_config, set_config_value
+from onepact.config import (
+    BACKENDS,
+    DEFAULTS,
+    SUPPORTED_KEYS,
+    load_config,
+    set_config_value,
+    unset_config_value,
+)
 from onepact.editor import read_entry_from_editor as _read_entry_from_editor
 from onepact.sqlite_storage import SqliteTaskStore
 from onepact.storage import (
@@ -972,6 +979,21 @@ def cmd_config_set(_store: None, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_config_unset(_store: None, args: argparse.Namespace) -> int:
+    if args.key not in SUPPORTED_KEYS:
+        print(
+            f"Unknown config key {args.key!r}. Supported keys: {', '.join(SUPPORTED_KEYS)}",
+            file=sys.stderr,
+        )
+        return 1
+    default_value = DEFAULTS[args.key]
+    if unset_config_value(args.key):
+        print(f"Unset {args.key} (back to default: {default_value})")
+    else:
+        print(f"{args.key} was already using its default: {default_value}")
+    return 0
+
+
 def cmd_migrate(store: TaskStore, args: argparse.Namespace) -> int:
     tasks = store.load()
     sqlite_store = SqliteTaskStore()
@@ -1694,7 +1716,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_undo.set_defaults(func=cmd_undo, store_type="none")
 
-    p_config = sub.add_parser("config", help="View or change configuration")
+    p_config = sub.add_parser("config", help="View, change, or reset configuration")
     config_sub = p_config.add_subparsers(dest="config_command", required=True)
 
     p_config_show = config_sub.add_parser(
@@ -1716,6 +1738,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_config_set.add_argument("key", help="Configuration key")
     p_config_set.add_argument("value", help="Configuration value")
     p_config_set.set_defaults(func=cmd_config_set, store_type="none")
+
+    p_config_unset = config_sub.add_parser(
+        "unset",
+        help="Reset a configuration value to its default",
+        epilog=_examples("onepact config unset priority", "onepact config unset backend"),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_config_unset.add_argument("key", help="Configuration key")
+    p_config_unset.set_defaults(func=cmd_config_unset, store_type="none")
 
     p_migrate = sub.add_parser(
         "migrate",

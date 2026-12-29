@@ -344,6 +344,21 @@ the gap `habit show` closed for habits two phases ago:
 - [x] 123. `archive show <id> [<id> ...]` -- a dedicated detail view for one or more archived tasks (status, priority, due, tags, repeat, created, completed), mirroring `show`'s own field set and `show`/`journal show`/`habit show`'s multi-id/dedupe/blank-line-separated/per-id-error conventions. Implementing this surfaced a real, separate bug along the way: `main()`'s bare-invocation auto-dispatch for `archive` (the trick that lets `onepact archive --days 5` work without spelling out `archive run`) silently rewrote `archive show 1` into `archive run show 1` because `_ARCHIVE_SUBCOMMANDS` only listed `run`/`list` -- fixed by adding `show` to that set, and added a test asserting `_ARCHIVE_SUBCOMMANDS`/`_JOURNAL_SUBCOMMANDS` always match the real command tree so a future subcommand added to either group can't silently repeat this.
 - [x] 124. Closing documentation audit for item 123.
 
+## Phase 23 — A way back from `config set`
+
+Every roadmap item through Phase 22 is checked off (item 59 stays blocked
+on the external decision noted there). The last three phases each gave
+some object a detail view it was missing (`habit show`, `archive show`)
+or fixed a documentation gap; reading `config` against that same "is
+there a clean way back" lens turned up a different kind of asymmetry --
+`config set <key> <value>` writes a value to `config.toml`, but there's
+no `config unset <key>` to undo it. The only way back to a key's
+built-in default today is hand-editing or deleting the file, and
+deleting it loses every other key already set along with it:
+
+- [x] 125. `config unset <key>` -- removes a key from `config.toml` (if it's there at all) so the next load falls back to its built-in default, leaving every other key untouched. Unsetting a key that was never explicitly set is a no-op success, not an error, since the default was already in effect either way. Implementing this surfaced a real gap in the CLI test suite's own isolation fixture: `_isolated_store` already redirects `set_config_value` to write into the test's `tmp_path` instead of the real data directory, but had nothing redirecting a brand-new `unset_config_value` the same way -- fixed in the same commit, not discovered later, since item 110's and item 123's own lessons about catching this kind of miss before it ships were still fresh.
+- [ ] 126. Closing documentation audit for item 125.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next
