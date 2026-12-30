@@ -357,7 +357,7 @@ built-in default today is hand-editing or deleting the file, and
 deleting it loses every other key already set along with it:
 
 - [x] 125. `config unset <key>` -- removes a key from `config.toml` (if it's there at all) so the next load falls back to its built-in default, leaving every other key untouched. Unsetting a key that was never explicitly set is a no-op success, not an error, since the default was already in effect either way. Implementing this surfaced a real gap in the CLI test suite's own isolation fixture: `_isolated_store` already redirects `set_config_value` to write into the test's `tmp_path` instead of the real data directory, but had nothing redirecting a brand-new `unset_config_value` the same way -- fixed in the same commit, not discovered later, since item 110's and item 123's own lessons about catching this kind of miss before it ships were still fresh.
-- [ ] 126. Closing documentation audit for item 125.
+- [x] 126. Closing documentation audit for item 125.
 
 ---
 
