@@ -1281,30 +1281,38 @@ _EXPORT_LABELS = {
 
 
 def cmd_export(_store: None, args: argparse.Namespace) -> int:
+    fmt = args.format or (args.output and _infer_export_format(Path(args.output)))
+    if fmt is None:
+        print(
+            "Cannot infer format from --output; pass --format json|csv "
+            "(or write to a .json/.csv file)",
+            file=sys.stderr,
+        )
+        return 1
     if args.what == "journal":
         entries = JournalStore().load()
-        if args.format == "json":
+        if fmt == "json":
             text = json.dumps([e.to_dict() for e in entries], indent=2)
         else:
             text = _entries_to_csv(entries).rstrip("\n")
         count = len(entries)
     elif args.what == "habits":
         habits = HabitStore().load()
-        if args.format == "json":
+        if fmt == "json":
             text = json.dumps([h.to_dict() for h in habits], indent=2)
         else:
             text = _habits_to_csv(habits).rstrip("\n")
         count = len(habits)
     elif args.what == "archive":
         archived = _load_archived_tasks(_get_task_store().data_dir)
-        if args.format == "json":
+        if fmt == "json":
             text = json.dumps([t.to_dict() for t in archived], indent=2)
         else:
             text = _tasks_to_csv(archived).rstrip("\n")
         count = len(archived)
     else:
         tasks = _get_task_store().load()
-        if args.format == "json":
+        if fmt == "json":
             text = json.dumps([t.to_dict() for t in tasks], indent=2)
         else:
             text = _tasks_to_csv(tasks).rstrip("\n")
@@ -1829,18 +1837,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Export tasks, journal entries, habits, or archived tasks as JSON or CSV",
         epilog=_examples(
             "onepact export --format json",
-            "onepact export --format csv --output tasks.csv",
-            "onepact export --what journal --format json --output journal.json",
-            "onepact export --what habits --format json --output habits.json",
-            "onepact export --what archive --format json --output archive.json",
+            "onepact export --output tasks.csv",
+            "onepact export --what journal --output journal.json",
+            "onepact export --what habits --output habits.json",
+            "onepact export --what archive --output archive.json",
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p_export.add_argument(
         "--format",
         choices=("json", "csv"),
-        required=True,
-        help="Export format",
+        default=None,
+        help="Export format (default: inferred from --output's extension)",
     )
     p_export.add_argument(
         "--output",

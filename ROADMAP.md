@@ -359,6 +359,22 @@ deleting it loses every other key already set along with it:
 - [x] 125. `config unset <key>` -- removes a key from `config.toml` (if it's there at all) so the next load falls back to its built-in default, leaving every other key untouched. Unsetting a key that was never explicitly set is a no-op success, not an error, since the default was already in effect either way. Implementing this surfaced a real gap in the CLI test suite's own isolation fixture: `_isolated_store` already redirects `set_config_value` to write into the test's `tmp_path` instead of the real data directory, but had nothing redirecting a brand-new `unset_config_value` the same way -- fixed in the same commit, not discovered later, since item 110's and item 123's own lessons about catching this kind of miss before it ships were still fresh.
 - [x] 126. Closing documentation audit for item 125.
 
+## Phase 24 — `export` learns the trick `import` already knew
+
+Every roadmap item through Phase 23 is checked off (item 59 stays blocked
+on the external decision noted there). Reading `export`/`import` against
+each other rather than against a different command pair turned up an
+asymmetry inside the same pair: `import <file>` has always inferred its
+`--format` from the file's own `.json`/`.csv` extension, falling back to
+an explicit `--format` only when the extension doesn't say -- but
+`export` still requires `--format` on every call, even `export --output
+tasks.csv`, where the extension already says exactly as much as it does
+for `import`. One direction of this round trip learned the shortcut; the
+other never did:
+
+- [x] 127. `export`'s `--format` becomes optional, inferred from `--output`'s own extension the same way `import`'s already is from its file's -- `export -o tasks.csv` no longer needs a redundant `--format csv` repeating what the filename already says. An explicit `--format` still overrides the inference (needed for stdout, which has no filename to infer from, or to write JSON into a file not named `.json`). No `--output` and no `--format` -- or an `--output` whose extension isn't `.json`/`.csv` -- errors out the same way an unrecognized `import` extension without `--format` already does.
+- [ ] 128. Closing documentation audit for item 127.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next

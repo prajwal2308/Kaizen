@@ -186,15 +186,15 @@ which backend is currently active.
 ```bash
 onepact export --format json
 onepact export --format csv
-onepact export --format json --output backup.json
-onepact export --format csv -o tasks.csv
+onepact export --output backup.json
+onepact export -o tasks.csv
 onepact import backup.json
 onepact import tasks.csv
 onepact import some-file --format json
 
-onepact export --what journal --format json -o journal-backup.json
-onepact export --what habits --format json -o habits-backup.json
-onepact export --what archive --format json -o archive-backup.json
+onepact export --what journal -o journal-backup.json
+onepact export --what habits -o habits-backup.json
+onepact export --what archive -o archive-backup.json
 onepact import journal-backup.json --what journal
 onepact import habits-backup.json --what habits
 onepact import archive-backup.json --what archive
@@ -217,6 +217,16 @@ inferred from the file's `.json`/`.csv` extension, or set explicitly with
 gets a fresh one from the active store, so importing never overwrites or
 collides with tasks you already have; run it against an empty store (or
 a fresh backend) if you want an exact restore, including ids.
+
+`export`'s `--format` is optional too, the same way `import`'s already
+was: when you write to a file, it's inferred from `--output`'s own
+`.json`/`.csv` extension, so `export -o tasks.csv` needs no separate
+`--format csv` repeating what the filename already says. `--format`
+still wins when you pass it explicitly (useful for writing JSON to a
+file that isn't named `.json`, or to stdout, which has no filename to
+infer from at all). An unrecognized extension with no `--format` errors
+out the same way an unrecognized import extension does, naming both
+ways to fix it.
 
 `--what {tasks,journal,habits,archive}` on both `export` and `import`
 picks what to back up — it defaults to `tasks`, so every command above

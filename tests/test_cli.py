@@ -718,9 +718,54 @@ def test_export_csv_to_file(capsys, tmp_path):
     assert rows[1][1] == "write tests"
 
 
-def test_export_requires_format():
-    with pytest.raises(SystemExit):
-        main(["export"])
+def test_export_without_format_or_inferable_output_errors(capsys):
+    assert main(["export"]) == 1
+    err = capsys.readouterr().err
+    assert "Cannot infer format from --output" in err
+
+
+def test_export_infers_json_format_from_output_extension(capsys, tmp_path):
+    main(["add", "write tests"])
+    capsys.readouterr()
+
+    out_file = tmp_path / "export.json"
+    assert main(["export", "--output", str(out_file)]) == 0
+    tasks = json.loads(out_file.read_text())
+    assert [t["title"] for t in tasks] == ["write tests"]
+
+
+def test_export_infers_csv_format_from_output_extension(capsys, tmp_path):
+    main(["add", "write tests"])
+    capsys.readouterr()
+
+    out_file = tmp_path / "export.csv"
+    assert main(["export", "--output", str(out_file)]) == 0
+    rows = list(csv.reader(io.StringIO(out_file.read_text())))
+    assert rows[1][1] == "write tests"
+
+
+def test_export_format_flag_overrides_output_extension(capsys, tmp_path):
+    main(["add", "write tests"])
+    capsys.readouterr()
+
+    out_file = tmp_path / "export.txt"
+    assert main(["export", "--format", "json", "--output", str(out_file)]) == 0
+    tasks = json.loads(out_file.read_text())
+    assert [t["title"] for t in tasks] == ["write tests"]
+
+
+def test_export_unknown_output_extension_without_format_errors(capsys, tmp_path):
+    out_file = tmp_path / "export.txt"
+    assert main(["export", "--output", str(out_file)]) == 1
+    err = capsys.readouterr().err
+    assert "Cannot infer format from --output" in err
+    assert not out_file.exists()
+
+
+def test_export_without_output_still_requires_format(capsys):
+    assert main(["export", "--what", "journal"]) == 1
+    err = capsys.readouterr().err
+    assert "Cannot infer format from --output" in err
 
 
 def test_export_rejects_invalid_format():
