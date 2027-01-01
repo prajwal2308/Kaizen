@@ -373,7 +373,7 @@ for `import`. One direction of this round trip learned the shortcut; the
 other never did:
 
 - [x] 127. `export`'s `--format` becomes optional, inferred from `--output`'s own extension the same way `import`'s already is from its file's -- `export -o tasks.csv` no longer needs a redundant `--format csv` repeating what the filename already says. An explicit `--format` still overrides the inference (needed for stdout, which has no filename to infer from, or to write JSON into a file not named `.json`). No `--output` and no `--format` -- or an `--output` whose extension isn't `.json`/`.csv` -- errors out the same way an unrecognized `import` extension without `--format` already does.
-- [ ] 128. Closing documentation audit for item 127.
+- [x] 128. Closing documentation audit for item 127.
 
 ---
 
