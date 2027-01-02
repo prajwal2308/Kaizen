@@ -2532,6 +2532,79 @@ def test_archive_list_sort_applies_after_tag_filter(monkeypatch, capsys, tmp_pat
     assert out.index("work due sooner") < out.index("work due later")
 
 
+def test_archive_list_respects_limit(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="low priority",
+                priority="low",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="medium priority",
+                priority="med",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=3,
+                title="high priority",
+                priority="high",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--limit", "2"])
+    out = capsys.readouterr().out
+    assert "high priority" in out
+    assert "medium priority" in out
+    assert "low priority" not in out
+
+
+def test_archive_list_limit_applies_after_sort(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
+    TaskStore(data_dir=tmp_path).save(
+        [
+            Task(
+                id=1,
+                title="due later",
+                due="2026-01-20",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+            Task(
+                id=2,
+                title="due sooner",
+                due="2026-01-05",
+                done=True,
+                done_at="2026-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+    main(["archive"])
+    capsys.readouterr()
+
+    main(["archive", "list", "--sort", "due", "--limit", "1"])
+    out = capsys.readouterr().out
+    assert "due sooner" in out
+    assert "due later" not in out
+
+
+def test_archive_list_invalid_limit_errors():
+    with pytest.raises(SystemExit):
+        main(["archive", "list", "--limit", "0"])
+    with pytest.raises(SystemExit):
+        main(["archive", "list", "--limit", "not-a-number"])
+
+
 def test_archive_run_explicit_subcommand_still_works(monkeypatch, tmp_path):
     monkeypatch.setattr("onepact.cli._today", lambda: date(2026, 2, 1))
     TaskStore(data_dir=tmp_path).save(

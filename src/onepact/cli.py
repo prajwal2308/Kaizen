@@ -1121,6 +1121,8 @@ def cmd_archive_list(store: TaskStore, args: argparse.Namespace) -> int:
         tasks.sort(key=lambda t: (t.created_at, t.id))
     else:
         tasks.sort(key=lambda t: (priority_rank(t.priority), t.id))
+    if args.limit is not None:
+        tasks = tasks[: args.limit]
     today = _today().isoformat()
     color = should_color()
     for t in tasks:
@@ -1799,6 +1801,7 @@ def build_parser() -> argparse.ArgumentParser:
             "onepact archive list",
             "onepact archive list --tag home --priority high",
             "onepact archive list --sort due",
+            "onepact archive list --limit 20",
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1820,6 +1823,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("priority", "due", "created"),
         default="priority",
         help="Sort order (default: priority)",
+    )
+    p_archive_list.add_argument(
+        "--limit",
+        type=_positive_int,
+        default=None,
+        help="Show at most this many tasks",
     )
     p_archive_list.set_defaults(func=cmd_archive_list)
 

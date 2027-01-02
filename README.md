@@ -254,6 +254,7 @@ onepact archive --days 60
 onepact archive list
 onepact archive list --tag home --priority high
 onepact archive list --sort due
+onepact archive list --limit 20
 onepact archive show 1
 onepact archive show 1 2
 ```
@@ -278,7 +279,12 @@ format the plain `list` already uses -- the only way to see what's in
 (repeatable, narrows to tasks with all of them), `--priority`, and
 `--sort {priority,due,created}` `list`/`find` already have, so a
 growing archive can still be narrowed and reordered the same way an
-active list can. There's no `--all` (every archived task is already
+active list can. `--limit N` caps the output to the first N tasks after
+filtering and sorting, matching `journal list --limit`/
+`journal search --limit` -- an archive is an append-only log of
+everything ever done, exactly like the journal, and can just as easily
+grow long enough that a single run's output is more than you want to
+scroll through. There's no `--all` (every archived task is already
 done -- that's what qualified it for archiving) or `--overdue`
 (an archived task's due date is historical, and `is_overdue()` already
 excludes done tasks, so it would never match). `archive list` is

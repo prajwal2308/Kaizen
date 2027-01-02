@@ -375,6 +375,21 @@ other never did:
 - [x] 127. `export`'s `--format` becomes optional, inferred from `--output`'s own extension the same way `import`'s already is from its file's -- `export -o tasks.csv` no longer needs a redundant `--format csv` repeating what the filename already says. An explicit `--format` still overrides the inference (needed for stdout, which has no filename to infer from, or to write JSON into a file not named `.json`). No `--output` and no `--format` -- or an `--output` whose extension isn't `.json`/`.csv` -- errors out the same way an unrecognized `import` extension without `--format` already does.
 - [x] 128. Closing documentation audit for item 127.
 
+## Phase 25 — `archive list` gets a `--limit`
+
+Every roadmap item through Phase 24 is checked off (item 59 stays blocked
+on the external decision noted there). `journal list`/`journal search`
+gained `--limit` back in items 99/107 because a journal is an
+append-only log that only ever grows -- unlike the active task list,
+which stays bounded by the user's own habit of finishing or removing
+things. Reading `archive` against that same reasoning turns up the
+identical shape of log: `archive.json` is exactly as append-only (that's
+the whole point of archiving instead of deleting), yet `archive list`
+has no `--limit` of its own to cap a long-running archive's output:
+
+- [x] 129. `archive list` gains `--limit N`, matching `journal list --limit`/`journal search --limit`'s own flag definition (same `_positive_int` type, same "Show at most this many" help text, same rejection of `0` and non-numeric values) -- applied after filtering and sorting, so it always caps to the first N of whatever order `--sort` produced, not N arbitrary ones.
+- [ ] 130. Closing documentation audit for item 129.
+
 ---
 
 When you reach the end of this list, don't leave it empty: propose the next
